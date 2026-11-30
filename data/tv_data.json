@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-29T09:59:36.379374-03:00",
+  "generatedAt": "2026-11-30T11:08:06.928083-03:00",
   "config": {
     "cenaSeg": 10,
     "tema": "claro"
   },
   "carteira": {
-    "total": 407488,
+    "total": 407536,
     "meses": [
       {
         "label": "NOV",
@@ -13,7 +13,7 @@
       },
       {
         "label": "DEZ",
-        "v": 72583
+        "v": 72631
       },
       {
         "label": "JAN",
@@ -37,18 +37,18 @@
   "mes": {
     "label": "NOVEMBRO",
     "dia": 28,
-    "faturado": 1255,
-    "anterior": 0,
+    "faturado": 127084,
+    "anterior": 162622,
     "anteriorLabel": "outubro",
     "falta": 20511,
     "diasUteis": 1,
     "paresDia": 20511,
-    "projecao": 1318,
-    "barW": 6,
-    "markW": 0
+    "projecao": 133438,
+    "barW": 78,
+    "markW": 100
   },
   "novHoje": {
-    "total": 1680,
+    "total": 3240,
     "linhas": [
       [
         "Jorge",
@@ -63,7 +63,7 @@
       [
         "Willame",
         [
-          216,
+          264,
           0,
           0,
           0,
@@ -83,7 +83,7 @@
       [
         "Rafael",
         [
-          1236,
+          2748,
           0,
           0,
           0,
@@ -113,7 +113,7 @@
     ]
   },
   "novMes": {
-    "total": 365805,
+    "total": 367365,
     "linhas": [
       [
         "Jorge",
@@ -128,7 +128,7 @@
       [
         "Willame",
         [
-          46182,
+          46230,
           264,
           571,
           0,
@@ -148,7 +148,7 @@
       [
         "Rafael",
         [
-          41358,
+          42870,
           763,
           157,
           0,
@@ -184,25 +184,25 @@
     },
     {
       "c": "#2BC48A",
-      "t": "+1.680 pares novos entraram na carteira hoje"
+      "t": "+3.240 pares novos entraram na carteira hoje"
     },
     {
       "c": "#2BC48A",
-      "t": "novembro acumula 365.805 pares novos na carteira"
+      "t": "novembro acumula 367.365 pares novos na carteira"
     },
     {
       "c": "#9B6BF0",
-      "t": "carteira aberta do periodo: 407.488 pares"
+      "t": "carteira aberta do periodo: 407.536 pares"
     },
     {
       "c": "#9B6BF0",
-      "t": "DEZ e o maior mes da carteira: 72.583 pares"
+      "t": "DEZ e o maior mes da carteira: 72.631 pares"
     },
     {
       "c": "#9B6BF0",
       "t": "proximo grande faturamento: 30/12 - CASA PIO (16.366 pares)"
     }
   ],
-  "publicadoEm": "2026-11-29T12:59:37.407Z",
+  "publicadoEm": "2026-11-30T14:08:07.932Z",
   "por": "script diario"
 }
