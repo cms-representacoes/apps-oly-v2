@@ -10723,17 +10723,90 @@ async function importarGrade(file, fam) {
   }
 }
 
+/* ── publicar JUNTA, não troca (30/11/2026) ──────────────────────────────
+   Antes, cada publicação substituía o arquivo inteiro da família: subir uma
+   planilha só com o que é novo apagava o resto, e o detalhe (valor, grade,
+   pagamento) de quem já faturou sumia junto. Agora a planilha nova se junta
+   à que está no ar, SEMPRE da mesma família (a CORRE com a CORRE, a GERAL com
+   a GERAL — uma nunca toca na outra):
+     · item que veio na planilha (GCI + artigo + cor): entra a versão nova, e
+       as linhas antigas dele saem — o mesmo trio pode ter várias linhas (faixas
+       de grade que somam), por isso troca o grupo inteiro, não linha a linha;
+     · item que não veio: fica como estava.
+   Se não der para ler o que está no ar, não publica: publicar às cegas era
+   apagar tudo o que não veio nesta planilha. */
+function chaveTrio(cab) {
+  const i = n => cab.indexOf(n), iG = i(GRADE_COL.GCI), iA = i(GRADE_COL.ARTIGO), iC = i(GRADE_COL.COR);
+  if (iG < 0 || iA < 0 || iC < 0) return null;
+  const t = v => String(v == null ? '' : v).trim().toUpperCase();
+  return l => `${t(l[iG])}|${t(l[iA])}|${t(l[iC])}`;
+}
+// Uma linha velha no cabeçalho novo: casa pelo nome da coluna; o que não existir lá fica vazio.
+function relinhar(l, cabVelho, cabNovo) {
+  const ix = new Map(cabVelho.map((n, k) => [n, k]));
+  return cabNovo.map(n => (ix.has(n) ? l[ix.get(n)] : null));
+}
+function juntarGrade(noAr, nova, fam) {
+  const velhos = blocosDe(noAr), novos = blocosDe(nova);
+  const trioNovo = new Set();
+  for (const b of novos) { const k = chaveTrio(b.cab); if (k) for (const l of b.l) trioNovo.add(k(l)); }
+  const trioVelho = new Set();
+  let mantidas = 0;
+  // O que fica do que estava no ar: as linhas cujo item não veio agora.
+  const sobras = velhos.map(b => {
+    const k = chaveTrio(b.cab);
+    const fica = k ? b.l.filter(l => { const t = k(l); trioVelho.add(t); return !trioNovo.has(t); }) : b.l.slice();
+    mantidas += fica.length;
+    return { aba: b.aba || '', cab: b.cab, l: fica };
+  }).filter(b => b.l.length);
+  const atualizados = [...trioNovo].filter(t => trioVelho.has(t)).length;
+  const novosItens = trioNovo.size - atualizados;
+  let grade;
+  if (fam === 'corre') {
+    // A CORRE é uma aba só ({ cab, l }): as sobras entram no cabeçalho da planilha nova.
+    const cab = novos[0].cab;
+    const l = novos[0].l.concat(...sobras.map(b => b.l.map(x => relinhar(x, b.cab, cab))));
+    grade = { ...nova, cab, l };
+  } else {
+    // A GERAL guarda uma aba por bloco: a sobra vai para a aba de mesmo nome da planilha nova;
+    // aba que não veio agora (ex.: só subiram o tênis) continua como estava.
+    const blocos = novos.map(b => ({ aba: b.aba || '', cab: b.cab, l: b.l.slice() }));
+    for (const s of sobras) {
+      const mesma = blocos.find(b => b.aba && b.aba === s.aba);
+      if (mesma) mesma.l.push(...s.l.map(x => relinhar(x, s.cab, mesma.cab)));
+      else blocos.push(s);
+    }
+    grade = { ...nova, blocos };
+  }
+  return { grade, novosItens, atualizados, mantidas };
+}
+
 async function publicarGrade(fam) {
-  const grade = APP.gradeNova[fam];
-  if (!grade) return;
+  const nova = APP.gradeNova[fam];
+  if (!nova) return;
   const ui = FAM_UI[fam];
   const a = acoesDaFamilia(fam);
   const btn = $(ui.pub);
   const estado = $(ui.est);
-  const nLinhas = linhasDe(grade);
   btn.disabled = true;
   btn.innerHTML = '<i class="fa-solid fa-arrows-rotate fa-spin"></i> Publicando…';
-  estado.textContent = `${formatarNumero(nLinhas)} linhas a caminho…`;
+  estado.textContent = `Lendo a grade ${FAMILIAS[fam].rot} que está no ar, para juntar…`;
+  let grade = nova, conta = null;
+  try {
+    // null = ainda não há grade publicada desta família: a planilha entra como está.
+    const noAr = await chamarWorker(a.dado, a.arg, 60000);
+    if (noAr && linhasDe(noAr)) {
+      const j = juntarGrade(noAr, nova, fam);
+      grade = j.grade; conta = j;
+    }
+  } catch (e) {
+    estado.innerHTML = `<strong style="color:var(--acao-cancelar)">Não publiquei:</strong> não consegui ler a grade que está no ar (${escHtml(e.message || e)}), e publicar sem ela apagaria o que não veio nesta planilha. Tente de novo.`;
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Tentar de novo';
+    return;
+  }
+  const nTotal = linhasDe(grade);
+  estado.textContent = `${formatarNumero(nTotal)} linhas a caminho…`;
   try {
     const r = await chamarWorker(a.salvar, {
       ...a.arg,
@@ -10742,7 +10815,12 @@ async function publicarGrade(fam) {
     }, 60000);
     if (!r || !r.success) throw new Error((r && r.error) || 'o worker recusou');
     estado.innerHTML = `<strong style="color:var(--acao-manter)">Publicada.</strong> ` +
-      `${formatarNumero(r.linhas || nLinhas)} linhas · a equipe vê ao abrir ou atualizar o app.`;
+      (conta ? `${formatarNumero(conta.novosItens)} itens novos, ${formatarNumero(conta.atualizados)} atualizados e ${formatarNumero(conta.mantidas)} linhas mantidas do que já estava · ` : '') +
+      `${formatarNumero(r.linhas || nTotal)} linhas no total · a equipe vê ao abrir ou atualizar o app.`;
+    // A tela fica com a grade juntada, que é a que está no ar agora.
+    instalarGrade(grade, fam);
+    cacheSalvar(grade, FAMILIAS[fam].cache);
+    if (APP.base) render();
     btn.innerHTML = '<i class="fa-solid fa-check"></i> Publicada';
     toast(`Grade ${FAMILIAS[fam].rot} publicada para a equipe`);
   } catch (e) {
