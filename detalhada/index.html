@@ -3447,6 +3447,11 @@ const GRADE_COL = {
    os dígitos da grade percorrem — por isso a lista é fixa e não deduzida. */
 const TAM_PAREADOS = ['33/34', '35/36', '37/38', '39/40', '41/42', '43/44', '45/46', '47/48'];
 const ehPareado = n => /^\d{2}\/\d{2}$/.test(String(n || '').trim());
+// Vestuário e acessório (mochila = U) vêm com tamanho em letra, na ordem da régua.
+const TAM_LETRAS = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG', 'EG', 'EGG', 'U'];
+const ehLetra = n => TAM_LETRAS.includes(String(n || '').trim().toUpperCase());
+// Ordem de exibição: letras antes dos números (nunca se misturam no mesmo item); "35" e "35/36" na mesma régua.
+const ordTam = t => { const i = TAM_LETRAS.indexOf(String(t).trim().toUpperCase()); return i >= 0 ? i - 100 : (parseInt(String(t), 10) || 0); };
 
 /** A grade de UMA caixa, a partir das colunas `grade` e `Faixa`.
  *
@@ -3509,7 +3514,7 @@ function caixaDaGrade(bruto, faixa, total) {
 // Colunas de tamanho: "35" no tênis, "35/36" no chinelo.
 function colunasDeTamanho(cab) {
   return cab.map((n, i) => [String(n).trim(), i])
-            .filter(([n]) => /^\d{2}$/.test(n) || ehPareado(n));
+            .filter(([n]) => /^\d{2}$/.test(n) || ehPareado(n) || ehLetra(n));
 }
 
 /* As duas famílias, na ordem em que o índice as lê. A CORRE vem primeiro
@@ -6002,7 +6007,7 @@ function catLinhasPlanilha(comCliente = false) {
   const { produtos, totCart, totFat, totLinhas, totRep } = catDados();
 
   // Os tamanhos viram colunas: a união do que aparece, em ordem de número.
-  const ord = t => parseInt(String(t), 10) || 0;
+  const ord = ordTam;
   const tams = new Set();
   for (const p of produtos) for (const r of p.linhas) {
     const g = gradeDaLinha(r);
@@ -6349,7 +6354,7 @@ async function catGerarPdf(cli, oferecerZap) {
   function grade(r, x, y, w, desenhar) {
     const g = gradeDaLinha(r);
     if (!g) return y;
-    const ord = t => parseInt(String(t), 10) || 0;
+    const ord = ordTam;
     const grupos = Array.isArray(g.caixas) && g.caixas.length
       ? g.caixas.map(c => ({ tam: c.tam || {}, rot: c.solto ? `${nf(c.pares)} pares` : `${Number(c.caixas) || 1} cx` }))
       : [{ tam: g.tam || {}, rot: '' }];
@@ -8713,7 +8718,7 @@ function acaoDaLinha(r) {
  *  11 tamanhos, e ali eles empurrariam o resto da linha para fora. */
 function chipsDeTamanhos(tam) {
   // Ordena pelo primeiro número: "35" e "35/36" cabem na mesma régua.
-  const ord = t => parseInt(String(t), 10) || 0;
+  const ord = ordTam;
   return Object.keys(tam || {}).sort((a, b) => ord(a) - ord(b)).map(t =>
     `<span class="gr-tam"><b>${escHtml(t)}</b><i>${formatarNumero(tam[t])}</i></span>`).join('');
 }
@@ -10611,6 +10616,8 @@ const FAM_UI = {
 function blocosDaPlanilha(wb, abas) {
   const blocos = [], recusadas = [];
   for (const aba of (abas || wb.SheetNames)) {
+    // Pedido anulado não é carteira: somado ao mesmo item em aberto, inflava a grade dele.
+    if (/ANULAD/i.test(aba)) { recusadas.push(`${aba} (anulados ficam de fora)`); continue; }
     const ws = wb.Sheets[aba];
     if (!ws) { recusadas.push(`${aba} (não achei a aba)`); continue; }
     const linhas = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, blankrows: false });
