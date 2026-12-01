@@ -2776,8 +2776,17 @@ const ARQUIVO_BASE = 'dados/detalhada.json';
    linhas dele. O endereço publicado segue no Worker até a virada.
    O cache do aparelho fica numa chave por pessoa, para nunca abrir com a
    base que outra pessoa deixou ali. */
-const USAR_BANCO = ['localhost', '127.0.0.1'].includes(location.hostname)
-  || new URLSearchParams(location.search).get('fonte') === 'banco';
+/* O banco ficou para depois: em 01/12/2026 ele disse que o Supabase não
+   está em uso e pediu o ambiente pelo mesmo caminho do publicado.
+
+   A regra antiga ("em localhost, banco") também tinha uma armadilha: o
+   banco.js vem de ../../apps-oly/js/, então ela só funciona num servidor
+   cuja raiz seja C:\Github. Servindo o apps-oly-v2 direto - que é como a
+   porta 5504 roda - o CMSBanco nem carrega, a tela pede a base a um objeto
+   que não existe e mostra "Base ainda não publicada" sem nem tentar o
+   Worker. Para experimentar o banco de novo: ?fonte=banco, e servindo da
+   raiz certa. */
+const USAR_BANCO = new URLSearchParams(location.search).get('fonte') === 'banco';
 let CHAVE_CACHE_BASE = 'base';
 const IMG_PATH = '../imagens_olympikus/';
 const VERSAO_BASE = 1;
@@ -3192,6 +3201,13 @@ function instalarBase(base) {
   _universo = null;
   _gcis = null;
   _ondeEsta = null;
+  /* A cópia do pedido cruza a grade com ESTA base, para saber o saldo e a
+     subfamília. Trocou a base, os dois caem: montados contra a base velha,
+     eles seguiriam dizendo a carteira de ontem - e, pior, se forem montados
+     antes de a base chegar ficam vazios e o saldo volta a ser a encomenda
+     sem ninguém notar. */
+  if (typeof _pedBase !== 'undefined') _pedBase = null;
+  if (typeof _pedIdx !== 'undefined') _pedIdx = null;
 
 
   // Dicionários normalizados: a busca compara aqui, não linha a linha.
@@ -3592,6 +3608,10 @@ function gradeDaLinha(r) {
 function instalarGrade(g, fam = 'corre') {
   APP.grades[fam] = g || null;
   _gradeIdx = null;
+  /* O índice por encomenda (cópia do pedido em PDF) sai da mesma grade:
+     deixá-lo de pé aqui serviria o pedido de ontem depois de a grade de
+     hoje chegar. */
+  if (typeof _pedIdx !== 'undefined') _pedIdx = null;
 }
 
 /* A CORRE continua falando com as ações antigas do worker: a versão
@@ -10064,7 +10084,12 @@ const ICONE_PDF = `<svg class="ico-pdf" viewBox="0 0 24 24" width="12" height="1
 </svg>`;
 
 function botaoPdfHTML(r) {
-  if (!temExtensao() || !r[C.GCI]) return '';
+  /* Antes o botão só existia com a extensão instalada, porque o PDF vinha
+     do EBM. Agora a encomenda que está na grade é desenhada aqui mesmo:
+     esconder o botão nesse caso seria esconder o que funciona. Sem grade e
+     sem extensão, ele continua fora - clicar só traria o aviso. */
+  if (!r[C.GCI]) return '';
+  if (!temExtensao() && !pedTemDetalhe(r[C.GCI])) return '';
   // O fa-file-pdf do Font Awesome 6.5 desenha "PNG": o ícone é desenhado aqui.
   return `<button class="pdf-btn" data-pdf="${escAttr(r[C.GCI])}" data-pdf-cli="${escAttr(APP.dic.cli[r[C.CLI]][1])}" data-pdf-st="${r[C.CART] > 0 ? 'A' : 'F'}" title="Gerar o PDF do pedido">${ICONE_PDF}</button>`;
 }
@@ -10300,7 +10325,13 @@ function renderBarraSelecao() {
   // Sem a extensao nao ha como gerar PDF; o botao sai em vez de ficar
   // convidando para um erro. O de copiar continua, que e o motivo de a
   // selecao existir mesmo sem extensao.
-  $('bs-gerar').style.display = temExtensao() ? '' : 'none';
+  /* O "gerar" da seleção aparece se a extensão estiver aqui OU se ao menos
+     uma das encomendas marcadas puder ser desenhada pela grade. */
+  const daGrade = [...APP.selecao].some(k => {
+    const r = APP.L[k];
+    return r && r[C.GCI] && pedTemDetalhe(r[C.GCI]);
+  });
+  $('bs-gerar').style.display = (temExtensao() || daGrade) ? '' : 'none';
   $('bs-gerar').disabled = !n || !!_pdfEmCurso;
   $('bs-gerar-label').textContent = n
     ? `Gerar ${arquivos.length} PDF${arquivos.length > 1 ? 's' : ''}`
@@ -10509,12 +10540,403 @@ async function pedirLoginEbm(recusado) {
   }
 }
 
-function pedirPdf(gcis, nomeCliente, status) {
+/* ══ CÓPIA DO PEDIDO EM PDF, SEM PASSAR PELO EBM ════════════════════════
+   O botão de PDF sempre acionou a extensão: ela abre o EBM, pede o
+   relatório ClienteEncomenda e baixa o arquivo — perto de um minuto por
+   cliente, e só funciona no computador do escritório, com sessão aberta.
+
+   Desde que o robô publica a grade todo dia (CMS_GRADE_EBM.py, Etapa 6),
+   a planilha inteira do pedido está em `grade-corre.json` e
+   `grade-geral.json`: as 63 colunas, com preço, condição de pagamento,
+   CNPJ, endereço de entrega, campanha, datas e a grade por tamanho. Dá
+   para desenhar o mesmo papel aqui, na hora.
+
+   Este bloco é irmão do `pdfCopiaPedido` do Nexo (apps-oly/assistente).
+   São dois repositórios, então são duas cópias; `teste_pedido_pdf_gemeo.py`
+   compara as duas e reclama quando uma muda sem a outra.
+
+   O EBM continua para o que a grade não tem: hoje, 100% das encomendas de
+   2027 têm detalhe e só 4% das de 2026 (medido em 01/12/2026). Pedido
+   velho é raro, e cobrir 2026 custaria meses de robô.
+
+   Diferença proposital em relação ao Nexo: a Subfamília sai da coluna
+   FAIXA da própria Detalhada, não do segmento do catálogo. Conferido
+   contra o PDF do EBM do GCI 5576123: lá diz INFANTIL, e INFANTIL é o que
+   a FAIXA traz. */
+
+const PED_CAB = ['Marca', 'Empresa', 'Preposto', 'Ped.Cliente', 'Cliente', 'Razão Social', 'CNPJ',
+  'Cidade', 'Endereço do Cliente', 'Estado', 'CEP-Logr.', 'Endereço de Entrega', 'Enc.EBM',
+  'Enc.GCI', 'Campanha Comercial', 'Cond. Pag', 'Prazo', 'Qtd Parc.', 'Tabela Preço',
+  'Desc. Global', 'Aplica Desconto', 'Antecipação', 'Dt Registro', 'Dt Desejada', 'Dt Firme',
+  'Penalização Venc.', 'Embal.Esp.', 'Adquirente', 'Tp.Enc.', 'Prev.fat.'];
+
+const pedVazio = v => v == null || String(v).trim() === '';
+
+/* O de-para que o EBM imprime na condição de pagamento e na campanha. Sem
+   ele sai "63/91/119" onde o sistema escreve "Z35 - PRAZO 63/91/119 D". */
+const COND_Z = { 'A VISTA': 'Z01', '14': 'Z02', '21': 'Z03', '28': 'Z04', '35': 'Z05', '42': 'Z06',
+  '49': 'Z07', '56': 'Z08', '63': 'Z09', '70': 'Z10', '77': 'Z11', '84': 'Z12', '91': 'Z13',
+  '98': 'Z14', '105': 'Z15', '112': 'Z16', '119': 'Z17', '21/49': 'Z18', '28/56': 'Z19',
+  '35/63': 'Z20', '42/70': 'Z21', '49/77': 'Z22', '56/84': 'Z23', '63/91': 'Z24', '70/98': 'Z25',
+  '77/105': 'Z26', '84/112': 'Z27', '91/119': 'Z28', '21/49/77': 'Z29', '28/56/84': 'Z30',
+  '35/63/91': 'Z31', '42/70/98': 'Z32', '49/77/105': 'Z33', '56/84/112': 'Z34', '63/91/119': 'Z35' };
+const CAMPANHA_DESC = { CO681: 'CAMPANHA OLY +28DD', CO689: 'CAMPANHA OLY +56DD',
+  CO692: 'CAMPANHA OLY +28DD', CO693: 'CAMPANHA OLY +56DD', CO684: 'CAMPANHA UA +28DD',
+  CO690: 'CAMPANHA UA +56DD' };
+
+function pedCondSistema(c) {
+  const bruto = String(c['Cond. Pag'] ?? '').trim();
+  const dias = bruto || (Number(c.Prazo) === 0 && String(c['Qtd Parc.']) === '1'
+    ? 'A VISTA' : String(c.Prazo ?? '').trim());
+  if (!dias) return '';
+  const z = COND_Z[dias.replace(/\s+/g, '').toUpperCase().replace('AVISTA', 'A VISTA')];
+  const texto = dias === 'A VISTA' ? 'A VISTA' : `PRAZO ${dias} D`;
+  return z ? `${z} - ${texto}` : texto;
+}
+const pedCampanhaSistema = cod => {
+  const k = String(cod || '').trim().toUpperCase().split(/\s+/)[0];
+  return k ? (CAMPANHA_DESC[k] ? `${k} - ${CAMPANHA_DESC[k]}` : k) : '';
+};
+/* O EBM escreve "114611 - JORGE LUIZ DAS NEVES"; a base e a grade só têm
+   "JORGE". O código vem do PORTAL_PREPOSTO, que já existe aqui; o nome
+   completo foi lido dos PDFs do próprio EBM. Faltam MARIANA, LEANDRO e
+   CHRISTIAN - quando aparecer um pedido deles, é só acrescentar. Sem o
+   nome completo sai "código - PRIMEIRO NOME", que ainda casa com o
+   sistema no que importa, o código. */
+const PREP_EBM = {
+  '114611': 'JORGE LUIZ DAS NEVES',
+  '1333497': 'RAFAEL LIMA MOREIRA',
+  '25471': 'WILLAME ROCHA TEIXEIRA',
+  '25846': 'C M S',
+};
+const pedNomePrep = nome => {
+  const bruto = String(nome || '').trim().toUpperCase();
+  const oficial = PREPOSTO_MAP[bruto] || PORTAL_PREPOSTO[bruto] || bruto;
+  const cod = CODIGO_VENDEDOR[oficial] || '';
+  if (!cod) return String(nome || '');
+  return `${cod} - ${(PREP_EBM[cod] || oficial).slice(0, 20).trim()}`;
+};
+const pedNum = n => (Number(n) || 0).toLocaleString('en-US',
+  { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* O que a base sabe e a grade não: o SALDO.
+
+   A grade guarda o que foi encomendado; o EBM imprime o que ainda falta
+   faturar. Enquanto o pedido está inteiro em carteira os dois números são
+   o mesmo, mas num pedido já faturado o EBM mostra zero e repetir a
+   encomenda ali seria mentir no papel. A carteira por item está aqui ao
+   lado, em APP.L. */
+let _pedBase = null;
+function dadosDaBase() {
+  if (_pedBase) return _pedBase;
+  const cart = new Map();    // gci|artigo|COR -> pares em carteira
+  for (const r of APP.L) {
+    const ref = APP.dic.ref[r[C.REF]];
+    if (!ref) continue;
+    const gci = String(r[C.GCI] || '').trim();
+    if (!gci) continue;
+    const cor = String(APP.dic.cor[r[C.COR]] || '').toUpperCase();
+    const ki = `${gci}|${ref[0]}|${cor}`;
+    cart.set(ki, (cart.get(ki) || 0) + (Number(r[C.CART]) || 0));
+  }
+  _pedBase = { cart };
+  return _pedBase;
+}
+
+/* O índice por encomenda, montado das grades que já estão na memória —
+   aqui não há o download que o Nexo precisa fazer. Um item é
+   artigo+cor+grade+faixa: o mesmo artigo pode vir em duas caixas. */
+let _pedIdx = null;
+function indicePedidos() {
+  if (_pedIdx) return _pedIdx;
+  const porGci = new Map();
+  const { cart } = dadosDaBase();
+  // A CORRE primeiro: item repetido nas duas planilhas vale pela dela,
+  // como em indiceGrade().
+  for (const fam of NOMES_FAM) {
+    for (const bloco of blocosDe(APP.grades[fam])) {
+      const cab = bloco.cab || [];
+      const ix = {};
+      cab.forEach((c, i) => { ix[String(c).trim()] = i; });
+      const tams = colunasDeTamanho(cab);
+      for (const l of bloco.l) {
+        const v = c => (ix[c] != null ? l[ix[c]] : undefined);
+        const gci = String(v(GRADE_COL.GCI) ?? '').trim();
+        if (!gci) continue;
+        let P = porGci.get(gci);
+        if (!P) porGci.set(gci, P = { gci, cab: {}, itens: new Map(), fam });
+        for (const c of PED_CAB) {
+          const x = v(c);
+          if (pedVazio(P.cab[c]) && !pedVazio(x)) P.cab[c] = x;
+        }
+        const artigo = String(v(GRADE_COL.ARTIGO) ?? '').trim();
+        const cor = String(v(GRADE_COL.COR) ?? '').trim();
+        const k = [artigo, cor, v(GRADE_COL.GRADE), v(GRADE_COL.FAIXA)]
+          .map(x => String(x ?? '').trim()).join('|');
+        if (P.fam !== fam && P.itens.has(k)) continue;
+        const it = P.itens.get(k) || {
+          artigo, cor,
+          desc: String(v(GRADE_COL.DESCRICAO) ?? '').trim(),
+          grade: String(v(GRADE_COL.GRADE) ?? '').trim(),
+          faixa: String(v(GRADE_COL.FAIXA) ?? '').trim(),
+          /* A Subfamília do EBM é o uso do produto (CAMINHADA, CORRIDA,
+             CASUAL, 24/7) e vem do cadastro. A FAIXA daqui é outra coisa:
+             segmentação (CONF_FEM, CLASSICOS, CORRE). Medido em 01/12/2026
+             sobre 56 artigos de pedidos reais: só 8 coincidiam. Então a
+             coluna fica VAZIA, por decisão dele - papel em branco não
+             mente. Para preenchê-la é preciso o segmento do catálogo, que
+             é o que o Nexo usa. */
+          sub: '',
+          /* null = a base não conhece este item (pedido antigo, que já saiu
+             da Detalhada): aí o saldo volta a ser a encomenda, como no Nexo. */
+          saldo: cart.has(`${gci}|${artigo}|${cor.toUpperCase()}`)
+            ? cart.get(`${gci}|${artigo}|${cor.toUpperCase()}`) : null,
+          preco: Number(v('Preço')) || 0, tam: {}, pares: 0, total: 0,
+        };
+        for (const [t, i] of tams) { const q = Number(l[i]) || 0; if (q) it.tam[t] = (it.tam[t] || 0) + q; }
+        it.pares += Number(v(GRADE_COL.TOTAL)) || 0;
+        it.total += Number(v('Total Preço')) || 0;
+        // O "Preço" da planilha nem sempre é o do par: o par sai do total
+        // dividido pelos pares, que fecha sempre.
+        if (it.pares && it.total) it.preco = Math.round(it.total / it.pares * 100) / 100;
+        P.itens.set(k, it);
+      }
+    }
+  }
+  _pedIdx = porGci;
+  return porGci;
+}
+
+const pedTemDetalhe = gci => indicePedidos().has(String(gci).trim());
+
+function baixarArquivo(blob, nome) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+}
+
+/** Desenha a cópia do pedido: uma página por GCI, no desenho do EBM. */
+async function pdfCopiaPedido(gcis, nomeArq, diz) {
+  if (!(await rfvGarantirPdf())) throw new Error('não consegui carregar o gerador de PDF');
+  const idx = indicePedidos();
+  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const W = 297, ML = 5.5, MR = 291.5, agora = new Date();
+  const carimbo = `${agora.toLocaleDateString('pt-BR')} ${agora.toLocaleTimeString('pt-BR')}`;
+  const T = (txt, x, y, o = {}) => {
+    doc.setFont('helvetica', o.b ? 'bold' : 'normal');
+    doc.setFontSize(o.s || 7.5);
+    doc.text(String(txt ?? ''), x, y, o.r ? { align: 'right' } : o.c ? { align: 'center' } : undefined);
+  };
+  const L = (x1, y1, x2, y2, w = 0.2) => { doc.setLineWidth(w); doc.line(x1, y1, x2, y2); };
+  let paginas = 0;
+
+  for (let n = 0; n < gcis.length; n++) {
+    const P = idx.get(String(gcis[n]).trim());
+    if (!P) continue;
+    diz && diz(`Montando o pedido ${n + 1} de ${gcis.length}…`);
+    if (paginas) doc.addPage();
+    paginas++;
+    const c = P.cab, v = k => (pedVazio(c[k]) ? '' : String(c[k]));
+    doc.setTextColor(0, 0, 0); doc.setDrawColor(0, 0, 0);
+    T('VULCANOR', ML, 7, { s: 7.5 }); T(carimbo, MR, 7, { s: 7.5, r: true });
+    T('Pedido', W / 2, 14, { b: true, s: 15, c: true }); L(ML, 16, MR, 16, 0.5);
+
+    const faixas = [17.1, 25.4, 34.3, 43.0, 52.1];
+    doc.setLineWidth(0.2); doc.rect(ML, faixas[0], MR - ML, faixas[4] - faixas[0]);
+    for (const y of faixas.slice(1, 4)) L(ML, y, MR, y);
+    const linhasCab = [
+      [[5.5, 'Cliente (Código - Razão Social)', `${v('Cliente')} - ${v('Razão Social')}`.slice(0, 36)],
+        [63, 'Endereço do Cliente', v('Endereço do Cliente').slice(0, 40)], [143.5, 'CNPJ', v('CNPJ')],
+        [169, 'Penalização Venc.', v('Penalização Venc.')], [199, 'Empresa', v('Empresa')],
+        [216, 'Tp.Enc.', v('Tp.Enc.')], [233, 'Enc.GCI', v('Enc.GCI')], [252, 'Enc.EBM', v('Enc.EBM')],
+        [270.5, 'Embal.Esp.', v('Embal.Esp.')]],
+      [[5.5, 'Cidade', v('Cidade')], [63, 'Estado', v('Estado')], [79.3, 'CEP-Logr.', v('CEP-Logr.')],
+        [104, 'Endereço de Entrega', v('Endereço de Entrega').slice(0, 40)],
+        [169, 'Campanha Comercial', pedCampanhaSistema(v('Campanha Comercial'))],
+        [233, 'Antecipação', v('Antecipação')], [252, 'Dt Desejada', v('Dt Desejada')],
+        [270.5, 'Ped.Cliente', v('Ped.Cliente')]],
+      [[5.5, 'PREPOSTO', pedNomePrep(c.Preposto)], [63, 'Tabela Preço', v('Tabela Preço')],
+        [93.7, 'Cond. Pag.', pedCondSistema(c)], [129, 'Qtd Parc.', v('Qtd Parc.'), 145.5],
+        [149.7, 'Prazo', v('Prazo'), 156.9], [158.8, 'Prev.', v('Prev.fat.')],
+        [178, 'Desc. Global', v('Desc. Global'), 195.4], [197, 'Dt Registro', v('Dt Registro')],
+        [230, 'Dt Firme', v('Dt Firme')], [252, 'Aplica Desconto', v('Aplica Desconto')]],
+      [[5.5, 'Adquirente', v('Adquirente')]],
+    ];
+    linhasCab.forEach((fx, i) => {
+      const yR = faixas[i] + 2.8, yV = faixas[i] + 6.8;
+      fx.forEach(([x, rot, val, xd], j) => {
+        if (j > 0) L(x - 1, faixas[i], x - 1, faixas[i + 1]);
+        T(rot, x, yR, { b: true, s: 7.5 });
+        if (xd) T(val, xd, yV, { s: 7.5, r: true }); else T(val, x, yV, { s: 7.5 });
+      });
+    });
+    T('Endereço:', 95, faixas[3] + 6.8, { s: 7.5 });
+    L(ML, 53, MR, 53, 0.5);
+
+    T('Itens do Pedido', ML, 57, { b: true, s: 10.5 });
+    const yh = 59.3;
+    T('Item Família', ML, yh, { b: true, s: 5.6 }); T('Subfamília', 27.9, yh, { b: true, s: 5.6 });
+    T('Artigo', 40.2, yh, { b: true, s: 5.6 }); T('Cor', 79.3, yh, { b: true, s: 5.6 });
+    T('Grade', 91.9, yh, { b: true, s: 5.6 }); T('Faixa', 114.3, yh, { b: true, s: 5.6 });
+    T('% Desc', 127, yh - 2.2, { b: true, s: 5.6 }); T('Coleção', 126.6, yh, { b: true, s: 5.6 });
+    T('% Desc', 139.5, yh - 2.2, { b: true, s: 5.6 }); T('Campanha', 138.6, yh, { b: true, s: 5.6 });
+    T('Total', MR, yh, { b: true, s: 5.6, r: true });
+    L(ML, 60.3, MR, 60.3, 0.2);
+
+    let y = 64, item = 0, totEnc = 0, totPreco = 0, totSaldo = 0;
+    const marca = /UA|UNDER/i.test(v('Marca')) ? 'UNDER ARMOUR' : 'OLYMPIKUS';
+    for (const it of P.itens.values()) {
+      if (y > 178) { doc.addPage(); T('Itens do Pedido (continuação)', ML, 12, { b: true, s: 10.5 }); y = 18; }
+      item++;
+      const foto = await catFoto(it.artigo, it.cor, 600, 0.92);
+      T(String(item), ML, y, { s: 6 }); T(marca, 9.1, y, { s: 6 });
+      T(String(it.sub || '').toUpperCase().slice(0, 8), 27.9, y, { s: 6 });
+      T(`${it.artigo} / ${it.desc}`.slice(0, 30), 40.2, y, { s: 6 });
+      T(it.cor, 79.3, y, { s: 6 });
+      const caixa = Object.values(it.tam).length && it.grade
+        ? `${it.grade} = ${String(it.grade).split('').reduce((s, d) => s + Number(d), 0)}` : it.grade;
+      T(caixa, 91.9, y, { s: 6 }); T(it.faixa.replace(/[–-]/, ' - '), 114.3, y, { s: 6 });
+
+      const tams = Object.keys(it.tam).sort((a, b) => ordTam(a) - ordTam(b));
+      const x0 = 160, dx = tams.length > 12 ? 6.6 : 7.8, xs = tams.map((_, i) => x0 + i * dx);
+      tams.forEach((t, i) => T(t, xs[i], y, { s: 6, r: true }));
+      const rotX = 140.8, linhaFim = MR, ys = [y + 3.4, y + 7, y + 10.4];
+      /* O saldo: igual à encomenda enquanto nada foi faturado, zerado
+         quando tudo saiu. Faturamento PARCIAL a base só sabe no total, não
+         por tamanho - então o total vai certo e os tamanhos ficam em
+         branco. Melhor um espaço vazio do que um número inventado. */
+      const temSaldo = it.saldo != null;
+      const saldoTot = temSaldo ? it.saldo : it.pares;
+      const saldoCheio = !temSaldo || it.saldo >= it.pares;
+      const saldoZero = temSaldo && it.saldo <= 0;
+      const porTamanho = t => (saldoCheio ? it.tam[t] : saldoZero ? 0 : '');
+      [['Encomendada', t => it.tam[t], it.pares],
+        ['Preço', () => pedNum(it.preco), pedNum(it.total)],
+        ['Saldo', porTamanho, saldoTot]].forEach(([rot, f, tot], i) => {
+        T(rot, rotX, ys[i], { s: 6 });
+        tams.forEach((t, j) => T(f(t), xs[j], ys[i], { s: 6, r: true }));
+        T(typeof tot === 'number' ? formatarNumero(tot).replace(/\./g, ',') : tot,
+          linhaFim, ys[i], { s: 6, r: true });
+        L(rotX - 1, ys[i] + 1.1, linhaFim, ys[i] + 1.1, 0.1);
+      });
+      if (foto && foto.url) {
+        const k = Math.min(18 / foto.w, 8.5 / foto.h);
+        doc.addImage(foto.url, 'JPEG', 76.5 + (18 - foto.w * k) / 2,
+          y + 2 + (8.5 - foto.h * k) / 2, foto.w * k, foto.h * k);
+      }
+      totEnc += it.pares; totPreco += it.total;
+      totSaldo += (it.saldo != null ? it.saldo : it.pares);
+      y += 14.5;
+      L(ML, y - 2.6, MR, y - 2.6, 0.2);
+    }
+
+    T('Observação :', ML, y + 1, { s: 6 });
+    [['Total Encomendada', formatarNumero(totEnc).replace(/\./g, ',')],
+      ['Total Preço', pedNum(totPreco)],
+      ['Total Saldo', formatarNumero(totSaldo).replace(/\./g, ',')]].forEach(([rot, val], i) => {
+      T(rot, 247.5, y + 1 + i * 3, { s: 6 }); T(val, MR, y + 1 + i * 3, { s: 6, r: true });
+    });
+
+    // Notas fiscais vêm da base; anulações só o cabeçalho, como no sistema.
+    const yn = y + 13;
+    T('Notas Fiscais', ML, yn, { b: true, s: 10.5 }); T('Anulações', 152.4, yn, { b: true, s: 10.5 });
+    T('Núm. Nota Fiscal', ML, yn + 2.7, { b: true, s: 5.6 });
+    T('Data Emissão', 22.4, yn + 2.7, { b: true, s: 5.6 });
+    T('Valor da Nota', 41.1, yn + 2.7, { b: true, s: 5.6 });
+    T('Artigo', 152.4, yn + 2.7, { b: true, s: 5.6 }); T('Cor', 166, yn + 2.7, { b: true, s: 5.6 });
+    T('Data Anulação', 182.8, yn + 2.7, { b: true, s: 5.6 });
+    T('Valor Anulação', 197, yn + 2.7, { b: true, s: 5.6 });
+    T('Bloqueios', 213.7, yn + 2.7, { b: true, s: 5.6 });
+    L(ML, yn + 3.8, 150, yn + 3.8, 0.4); L(151, yn - 4, 151, yn + 3.8, 0.2);
+    L(152.4, yn + 4.2, MR, yn + 4.2, 0.4);
+    const nfs = new Map();
+    for (const r of APP.L) {
+      if (String(r[C.GCI]) !== String(P.gci)) continue;
+      if (!r[C.NF] || !(r[C.FAT] > 0)) continue;
+      const k = String(r[C.NF]);
+      if (!nfs.has(k)) nfs.set(k, r[C.DFAT]);
+    }
+    [...nfs.entries()].forEach(([nfn, d], i) => {
+      T(nfn, ML, yn + 7.5 + i * 3, { s: 6 });
+      T(d >= 0 ? diaParaBR(d) : '', 22.4, yn + 7.5 + i * 3, { s: 6 });
+    });
+  }
+
+  if (!paginas) throw new Error('nenhum desses pedidos tem os detalhes');
+  const total = doc.getNumberOfPages();
+  for (let i = 1; i <= total; i++) {
+    doc.setPage(i);
+    L(ML, 202, MR, 202, 0.2);
+    T('ClienteEncomenda', ML, 205, { s: 6.5 });
+    T(`Página ${i} de${total}`, MR, 205, { s: 6.5, r: true });
+  }
+  const limpo = String(nomeArq || 'Pedido').replace(/[\\/:*?"<>|]/g, '').trim();
+  return { blob: doc.output('blob'), nome: `${limpo}.pdf` };
+}
+
+async function pedirPdf(gcis, nomeCliente, status) {
+  if (_pdfEmCurso) { toast('Já tem um PDF sendo gerado — aguarde'); return; }
+
+  /* Primeiro o que dá para desenhar aqui. O EBM continua atrás, para as
+     encomendas sem detalhe na grade - hoje, as de 2026. Cliente que tem
+     dos dois tipos recebe dois arquivos: um na hora, outro quando o EBM
+     responder. */
+  const com = gcis.filter(g => pedTemDetalhe(g));
+  const sem = gcis.filter(g => !pedTemDetalhe(g));
+
+  if (com.length) {
+    _pdfEmCurso = { gcis: com, nomeCliente };
+    mostrarTarjaPdf(`Gerando o PDF de ${nomeCliente}…`, 'Pela Detalhada, sem abrir o EBM');
+    renderBarraSelecao();
+    try {
+      const arq = await pdfCopiaPedido(com, nomeCliente,
+        txt => { $('tarja-pdf-detalhe').textContent = txt; });
+      baixarArquivo(arq.blob, arq.nome);
+      _pdfEmCurso = null;
+      renderBarraSelecao();
+      if (!sem.length) {
+        $('tarja-pdf-titulo').textContent = 'PDF pronto';
+        $('tarja-pdf-detalhe').textContent = nomeCliente;
+        const f = APP.fila;
+        const faltam = f ? f.grupos.length - f.atual - 1 : 0;
+        if (avancarFila(true)) {
+          if (faltam > 0) {
+            $('tarja-pdf-detalhe').textContent =
+              `Indo para o próximo · falta${faltam > 1 ? 'm' : ''} ${faltam}`;
+            return;
+          }
+          fecharTarjaPdf(2500);
+          return;
+        }
+        fecharTarjaPdf(2500);
+        return;
+      }
+      $('tarja-pdf-detalhe').textContent =
+        `${com.length} pronto${com.length > 1 ? 's' : ''} · indo ao EBM pelo resto`;
+    } catch (e) {
+      // Não é o fim: o EBM ainda pode trazer tudo. Segue com a lista inteira.
+      console.warn('A cópia pela Detalhada falhou; indo pelo EBM.', e);
+      _pdfEmCurso = null;
+      sem.length = 0;
+      for (const g of gcis) sem.push(g);
+    }
+  }
+
+  if (!sem.length) return;
+
   if (!temExtensao()) {
     toast('Extensão do EBM não instalada neste navegador');
+    fecharTarjaPdf();
+    _pdfEmCurso = null;
+    avancarFila(false, 'sem extensão');
     return;
   }
-  if (_pdfEmCurso) { toast('Já tem um PDF sendo gerado — aguarde'); return; }
+
+  gcis = sem;
 
   _pdfEmCurso = { gcis, nomeCliente };
   _pdfUltimo = { gcis, nomeCliente, status };
