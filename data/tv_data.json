@@ -1,59 +1,69 @@
 {
-  "generatedAt": "2026-11-30T11:08:06.928083-03:00",
+  "generatedAt": "2026-12-01T08:54:47.503395-03:00",
   "config": {
     "cenaSeg": 10,
     "tema": "claro"
   },
   "carteira": {
-    "total": 407536,
+    "total": 387110,
     "meses": [
       {
         "label": "NOV",
-        "v": 20511
+        "v": 4805
       },
       {
         "label": "DEZ",
-        "v": 72631
+        "v": 65914
       },
       {
         "label": "JAN",
-        "v": 30656
+        "v": 30876
       },
       {
         "label": "FEV",
-        "v": 54264
+        "v": 54414
       },
       {
         "label": "MAR",
-        "v": 59480
+        "v": 59792
       },
       {
         "label": "ABR",
-        "v": 60334
+        "v": 60502
       }
     ],
     "horizonte": "ate abr/26"
   },
   "mes": {
     "label": "NOVEMBRO",
-    "dia": 28,
-    "faturado": 127084,
+    "dia": 30,
+    "faturado": 149434,
     "anterior": 162622,
     "anteriorLabel": "outubro",
-    "falta": 20511,
+    "falta": 4805,
     "diasUteis": 1,
-    "paresDia": 20511,
-    "projecao": 133438,
-    "barW": 78,
+    "paresDia": 4805,
+    "projecao": 149434,
+    "barW": 92,
     "markW": 100
   },
   "novHoje": {
-    "total": 3240,
+    "total": 2668,
     "linhas": [
       [
         "Jorge",
         [
-          132,
+          918,
+          0,
+          0,
+          0,
+          48
+        ]
+      ],
+      [
+        "Willame",
+        [
+          258,
           0,
           0,
           0,
@@ -61,19 +71,9 @@
         ]
       ],
       [
-        "Willame",
-        [
-          264,
-          0,
-          0,
-          0,
-          12
-        ]
-      ],
-      [
         "Leandro",
         [
-          72,
+          0,
           0,
           0,
           0,
@@ -83,27 +83,27 @@
       [
         "Rafael",
         [
-          2748,
+          660,
           0,
           0,
           0,
-          0
+          84
         ]
       ],
       [
         "Mariana",
         [
-          12,
+          264,
           0,
+          52,
           0,
-          0,
-          0
+          144
         ]
       ],
       [
         "Cms",
         [
-          0,
+          240,
           0,
           0,
           0,
@@ -113,22 +113,22 @@
     ]
   },
   "novMes": {
-    "total": 367365,
+    "total": 370033,
     "linhas": [
       [
         "Jorge",
         [
-          27587,
+          28505,
           8037,
           427,
           25,
-          192
+          240
         ]
       ],
       [
         "Willame",
         [
-          46230,
+          46488,
           264,
           571,
           0,
@@ -148,27 +148,27 @@
       [
         "Rafael",
         [
-          42870,
+          43530,
           763,
           157,
           0,
-          2592
+          2676
         ]
       ],
       [
         "Mariana",
         [
-          11574,
+          11838,
           1008,
-          264,
+          316,
           0,
-          516
+          660
         ]
       ],
       [
         "Cms",
         [
-          102504,
+          102744,
           0,
           0,
           0,
@@ -180,29 +180,29 @@
   "ticker": [
     {
       "c": "#F0A030",
-      "t": "faltam 20.511 pares para zerar a carteira de novembro"
+      "t": "faltam 4.805 pares para zerar a carteira de novembro"
     },
     {
       "c": "#2BC48A",
-      "t": "+3.240 pares novos entraram na carteira hoje"
+      "t": "+2.668 pares novos entraram na carteira hoje"
     },
     {
       "c": "#2BC48A",
-      "t": "novembro acumula 367.365 pares novos na carteira"
+      "t": "novembro acumula 370.033 pares novos na carteira"
     },
     {
       "c": "#9B6BF0",
-      "t": "carteira aberta do periodo: 407.536 pares"
+      "t": "carteira aberta do periodo: 387.110 pares"
     },
     {
       "c": "#9B6BF0",
-      "t": "DEZ e o maior mes da carteira: 72.631 pares"
+      "t": "DEZ e o maior mes da carteira: 65.914 pares"
     },
     {
       "c": "#9B6BF0",
       "t": "proximo grande faturamento: 30/12 - CASA PIO (16.366 pares)"
     }
   ],
-  "publicadoEm": "2026-11-30T14:08:07.932Z",
+  "publicadoEm": "2026-12-01T11:54:48.514Z",
   "por": "script diario"
 }
