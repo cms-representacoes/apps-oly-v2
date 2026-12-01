@@ -1171,6 +1171,33 @@
     .pdf-btn:hover { background: var(--acao-cancelar); border-color: var(--acao-cancelar); color: #fff; }
     .pdf-btn:active { transform: scale(.92); }
 
+    /* No dedo, o PDF vira pílula com rótulo, junto das outras ações da
+       linha: 24px de ícone é alvo pequeno demais, e no celular ninguém
+       procura ação ao lado do número do GCI. Onde há mouse, nada muda. */
+    /* Pílula própria, e NÃO uma .acao-pill: o clique das ações da linha é
+       tratado antes e engoliria o toque, sem gerar nada. */
+    .pdf-pill {
+      display: none;
+      font-size: 11.5px; font-weight: 700; letter-spacing: .2px;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card-bg); color: var(--acao-cancelar);
+      white-space: nowrap;
+      transition: background .12s, color .12s, border-color .12s;
+    }
+    .pdf-pill:active { transform: scale(.97); }
+    @media (hover: none), (pointer: coarse), (max-width: 760px) {
+      .acao-pills .pdf-pill {
+        display: inline-flex; align-items: center; justify-content: center;
+        gap: 6px; min-height: 38px; padding: 0 14px;
+      }
+      .acao-pills .pdf-pill i { font-size: 13px; }
+      /* Com a pílula à mão, o ícone miúdo ao lado do GCI sai de cena.
+         Precisa do .painel-detalhada: mais abaixo há um
+         `.painel-detalhada .pdf-btn{ display:inline-grid }` que, com a
+         mesma força e vindo depois, ganharia de um seletor mais curto. */
+      .painel-detalhada .gci-num .pdf-btn { display: none; }
+    }
+
     /* Tarja de andamento da geração */
     /* ---- seleção de encomendas para PDF ---- */
     .sel-chk {
@@ -9273,7 +9300,18 @@ function pillsDeAcao(r, i) {
       : `<button class="btn-oferta" data-oferta="${i}"><i class="fa-solid fa-share-nodes"></i> Definir quantidade</button>`;
   }
 
-  return `<div class="acao-pills" data-key="${escAttr(key)}" data-linha="${i}">${pills}${destino}</div>`;
+  /* No celular e no tablet o PDF ganha uma pílula com rótulo, aqui nas
+     ações: o ícone de 24px ao lado do GCI é alvo pequeno para dedo, e o
+     dedo procura ação neste lugar. No desktop ela não aparece (o ícone da
+     coluna CÓDIGO continua valendo); quem decide é o CSS. */
+  const pdfDedo = botaoPdfHTML(APP.L[i])
+    ? `<button class="pdf-pill" data-pdf="${escAttr(APP.L[i][C.GCI])}"` +
+      ` data-pdf-cli="${escAttr(APP.dic.cli[APP.L[i][C.CLI]][1])}"` +
+      ` data-pdf-st="${APP.L[i][C.CART] > 0 ? 'A' : 'F'}">` +
+      `<i class="fa-regular fa-file-pdf"></i> PDF</button>`
+    : '';
+
+  return `<div class="acao-pills" data-key="${escAttr(key)}" data-linha="${i}">${pdfDedo}${pills}${destino}</div>`;
 }
 
 function rotuloDestinos(rep) {
