@@ -2542,82 +2542,41 @@ body{ background:var(--d-bg) !important; color:var(--d-ink); }
     <div class="admin-body">
 
       <div class="admin-card">
-        <h3>1 · Importar o XLSX</h3>
-        <p class="sub">Arquivo <strong>DETALHADA PREPOSTOS</strong> exportado do sistema, com a aba <code>DETALHADA</code>.</p>
-
-        <label class="admin-drop" id="admin-drop" for="file-xlsx">
-          <i class="fa-solid fa-file-excel"></i>
-          <strong>Escolher arquivo</strong>
-          <span>ou arraste o .xlsx aqui</span>
-        </label>
-        <input type="file" id="file-xlsx" class="file-input" accept=".xlsx,.xls">
-
-        <div class="barra-progresso" id="admin-barra"><i></i></div>
-        <div id="admin-resultado"></div>
-      </div>
-
-      <div class="admin-card">
-        <h3>Grade · faixa CORRE</h3>
-        <p class="sub">Arquivo <strong>CARTEIRA CORRE GERAL</strong>, com a aba
-          <code>OLY FTW EM ABERTO</code>. Não é diário — importe quando quiser
-          atualizar as grades. Guarda a planilha inteira; a tela do vendedor
-          usa só a grade.</p>
+        <h3>Grade dos pedidos</h3>
+        <p class="sub">As planilhas <strong>COM GRADE</strong> da carteira: a da
+          <strong>CORRE</strong> e a das <strong>demais faixas</strong>. Pode
+          escolher as duas de uma vez — a tela descobre qual é qual pela faixa
+          dos pedidos. Lê todas as abas e atualiza só os pedidos que vierem na
+          planilha; o resto da grade fica como está.</p>
 
         <label class="admin-drop" id="grade-drop" for="file-grade">
           <i class="fa-solid fa-table-cells"></i>
           <strong>Escolher arquivo</strong>
-          <span>ou arraste o .xlsx aqui</span>
+          <span>ou arraste os .xlsx aqui</span>
         </label>
-        <input type="file" id="file-grade" class="file-input" accept=".xlsx,.xls">
+        <input type="file" id="file-grade" class="file-input" accept=".xlsx,.xls" multiple>
 
-        <div class="barra-progresso" id="grade-barra"><i></i></div>
-        <div id="grade-resultado"></div>
+        <div class="fam-bloco" id="fam-corre" style="display:none;">
+          <h4 class="fam-titulo">CORRE</h4>
+          <div class="barra-progresso" id="grade-barra"><i></i></div>
+          <div id="grade-resultado"></div>
 
-        <button class="btn-baixar" id="btn-publicar-grade" style="display:none;">
-          <i class="fa-solid fa-cloud-arrow-up"></i> Publicar a grade
-        </button>
-        <p class="sub" id="grade-estado" style="margin-top:10px;"></p>
-      </div>
+          <button class="btn-baixar" id="btn-publicar-grade" style="display:none;">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Publicar a grade CORRE
+          </button>
+          <p class="sub" id="grade-estado" style="margin-top:10px;"></p>
+        </div>
 
-      <div class="admin-card">
-        <h3>Grade · demais faixas</h3>
-        <p class="sub">Arquivo <strong>GRADE GERAL CALÇADOS</strong> — tênis e
-          chinelo, Olympikus e Under Armour. Lê <strong>todas as abas</strong>
-          de uma vez. É uma importação à parte: publicar aqui não mexe na
-          grade da CORRE, e vice-versa.</p>
+        <div class="fam-bloco" id="fam-geral" style="display:none;">
+          <h4 class="fam-titulo">Demais faixas</h4>
+          <div class="barra-progresso" id="gradeg-barra"><i></i></div>
+          <div id="gradeg-resultado"></div>
 
-        <label class="admin-drop" id="gradeg-drop" for="file-gradeg">
-          <i class="fa-solid fa-table-cells-large"></i>
-          <strong>Escolher arquivo</strong>
-          <span>ou arraste o .xlsx aqui</span>
-        </label>
-        <input type="file" id="file-gradeg" class="file-input" accept=".xlsx,.xls">
-
-        <div class="barra-progresso" id="gradeg-barra"><i></i></div>
-        <div id="gradeg-resultado"></div>
-
-        <button class="btn-baixar" id="btn-publicar-gradeg" style="display:none;">
-          <i class="fa-solid fa-cloud-arrow-up"></i> Publicar a grade
-        </button>
-        <p class="sub" id="gradeg-estado" style="margin-top:10px;"></p>
-      </div>
-
-      <div class="admin-card" id="admin-card-publicar" style="display:none;">
-        <h3>2 · Publicar para a equipe</h3>
-        <p class="sub">Já está valendo <strong>neste aparelho</strong>. Publicar manda para todos os vendedores — eles veem ao abrir ou atualizar o app.</p>
-
-        <button class="btn-baixar" id="btn-publicar"><i class="fa-solid fa-cloud-arrow-up"></i> Publicar para a equipe</button>
-        <p class="sub" id="publicar-estado" style="margin-top:10px;"></p>
-
-        <details style="margin-top:18px;">
-          <summary style="cursor:pointer;font-size:12px;color:var(--text-2);">Publicar pelo repositório (reserva)</summary>
-          <p class="sub" style="margin-top:10px;">Só se o worker estiver fora do ar.</p>
-          <button class="btn-baixar" id="btn-baixar" style="margin-top:8px;"><i class="fa-solid fa-download"></i> Baixar detalhada.json</button>
-          <ol class="admin-passos" style="margin-top:14px;">
-            <li>Substitua <code>detalhada/dados/detalhada.json</code> no repositório.</li>
-            <li>Faça o commit. O site leva alguns minutos para reconstruir.</li>
-          </ol>
-        </details>
+          <button class="btn-baixar" id="btn-publicar-gradeg" style="display:none;">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Publicar a grade das demais faixas
+          </button>
+          <p class="sub" id="gradeg-estado" style="margin-top:10px;"></p>
+        </div>
       </div>
 
     </div>
@@ -2915,11 +2874,6 @@ const C = { PREP: 0, CLI: 1, MARCA: 2, FAB: 3, FIL: 4, REF: 5, COR: 6, GCI: 7, N
   // `undefined`, e quem lê trata como "sem líder".
   COMER: 15, FINAN: 16 };
 
-const COLUNAS_XLSX = ['PREPOSTO', 'NOME FANTASIA', 'CODIGO', 'MARCA', 'FAIXA', 'FABRICA', 'FILIAL', 'NF', 'OC', 'GCI', 'REFERENCIA', 'DESCRICAO', 'COR', 'PREV FAT', 'CART', 'FAT', 'DATA FAT'];
-// Colunas que uma planilha gerada antes desta mudança não tem. Faltando, a
-// importação segue e a base sai sem elas.
-const COLUNAS_XLSX_OPCIONAIS = ['COD. COMER', 'COD. FINAN'];
-
 const OPCOES_ORDEM = [
   { id: 'mais_pares',   label: 'Mais pares' },
   { id: 'menos_pares',  label: 'Menos pares' },
@@ -2972,7 +2926,6 @@ const APP = {
   pagina: 1,
   abertos: new Set(),
   verTudo: new Set(),  // grupos com todas as linhas expandidas
-  baseNova: null,      // resultado do admin, aguardando download
   gradeNova: { corre: null, geral: null },  // grade lida, aguardando publicação
   acoes: {},           // chave da linha -> REPASSAR | CANCELAR (MANTER não entra)
   modoSelecao: false,  // checkboxes à mostra
@@ -10603,9 +10556,78 @@ function celulaGrade(v) {
 
 /* Cada família tem seu cartão no admin, com os mesmos quatro elementos. */
 const FAM_UI = {
-  corre: { barra: 'grade-barra',  res: 'grade-resultado',  est: 'grade-estado',  pub: 'btn-publicar-grade' },
-  geral: { barra: 'gradeg-barra', res: 'gradeg-resultado', est: 'gradeg-estado', pub: 'btn-publicar-gradeg' },
+  corre: { barra: 'grade-barra',  res: 'grade-resultado',  est: 'grade-estado',  pub: 'btn-publicar-grade',  bloco: 'fam-corre' },
+  geral: { barra: 'gradeg-barra', res: 'gradeg-resultado', est: 'gradeg-estado', pub: 'btn-publicar-gradeg', bloco: 'fam-geral' },
 };
+
+/* ── de que família é esta planilha ────────────────────────────────────────
+   O campo é um só, então quem decide é a base: para cada item da planilha,
+   a faixa que ele tem na Detalhada de hoje. Vale a família da MAIORIA dos
+   itens que a base reconhece — um arquivo inteiro vai para uma família só,
+   como sempre foi. Repartir linha a linha quebraria a planilha da CORRE no
+   dia em que um item dela ainda não tivesse entrado na base. */
+let _faixaIdx = null;
+function indiceFaixa() {
+  if (_faixaIdx) return _faixaIdx;
+  _faixaIdx = new Map();
+  if (!APP.base || !APP.L || !APP.L.length) return _faixaIdx;
+  const iCorre = (APP.dic.faixa || []).findIndex(f => String(f).toUpperCase() === 'CORRE');
+  for (const r of APP.L) {
+    if (!r[C.GCI]) continue;
+    const ref = APP.dic.ref[r[C.REF]];
+    if (!ref) continue;
+    const k = [r[C.GCI], ref[0], String(APP.dic.cor[r[C.COR]] || '').toUpperCase()].join('|');
+    if (!_faixaIdx.has(k)) _faixaIdx.set(k, r[C.FAIXA] === iCorre ? 'corre' : 'geral');
+  }
+  return _faixaIdx;
+}
+
+/** 'corre', 'geral', ou null quando não há como saber. */
+function familiaDoArquivo(wb, nomeArquivo) {
+  const idx = indiceFaixa();
+  const conta = { corre: 0, geral: 0 };
+  for (const b of blocosDaPlanilha(wb, null).blocos) {
+    const ix = {};
+    b.cab.forEach((c, i) => { ix[String(c).trim()] = i; });
+    const iG = ix[GRADE_COL.GCI], iA = ix[GRADE_COL.ARTIGO], iC = ix[GRADE_COL.COR];
+    if (iG == null || iA == null || iC == null) continue;
+    for (const l of b.l) {
+      const gci = String(l[iG] ?? '').trim();
+      if (!gci) continue;
+      const fam = idx.get(`${gci}|${String(l[iA] ?? '').trim()}|${String(l[iC] ?? '').trim().toUpperCase()}`);
+      if (fam) conta[fam]++;
+    }
+  }
+  if (conta.corre || conta.geral) return conta.corre > conta.geral ? 'corre' : 'geral';
+  // Nenhum item na base de hoje: resta o nome do arquivo. Não dizendo nada,
+  // recusar é melhor do que chutar a família e publicar no lugar errado.
+  return /CORRE/i.test(nomeArquivo || '') ? 'corre' : null;
+}
+
+/** Importa as planilhas soltas, descobrindo a família de cada uma. */
+async function importarGrades(files) {
+  const lista = Array.from(files || []);
+  if (!lista.length) return;
+  for (const f of lista) {
+    if (typeof XLSX === 'undefined') {
+      toast('Biblioteca de planilha não carregou (xlsx.full.min.js).');
+      return;
+    }
+    let fam = null;
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+      fam = familiaDoArquivo(wb, f.name);
+    } catch (e) {
+      toast(`Não consegui ler ${f.name}: ${e.message || e}`);
+      continue;
+    }
+    if (!fam) {
+      toast(`${f.name}: nenhum pedido desta planilha está na Detalhada de hoje, e o nome não diz se é a CORRE. Renomeie com CORRE no nome ou importe a base do dia primeiro.`);
+      continue;
+    }
+    await importarGrade(f, fam);
+  }
+}
 
 /** Lê a planilha aba por aba e devolve um bloco por aba aproveitável.
  *
@@ -10651,6 +10673,7 @@ async function importarGrade(file, fam) {
     toast('Biblioteca de planilha não carregou (xlsx.full.min.js).');
     return;
   }
+  $(ui.bloco).style.display = '';
   $(ui.barra).classList.add('show');
   $(ui.res).innerHTML = '';
   $(ui.est).textContent = '';
@@ -10837,38 +10860,6 @@ async function publicarGrade(fam) {
   }
 }
 
-async function publicarBase() {
-  if (!APP.baseNova) return;
-  const btn = $('btn-publicar');
-  const estado = $('publicar-estado');
-  btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-arrows-rotate fa-spin"></i> Publicando…';
-  estado.textContent = `${formatarNumero(APP.baseNova.l.length)} linhas a caminho…`;
-
-  try {
-    // O registro de entradas e saídas vem do script diário, que compara as
-    // bases. Publicando por aqui, a base nova leva o registro da que está no
-    // ar: o relatório não volta para trás, e o script remonta o que faltar.
-    if (APP.base && APP.base.mov && !APP.baseNova.mov) APP.baseNova.mov = APP.base.mov;
-    const r = await chamarWorker('saveDetalhada', {
-      data: APP.baseNova,
-      por: APP.sessao ? APP.sessao.nome : '',
-    }, 60000);
-    if (!r || !r.success) throw new Error((r && r.error) || 'o worker recusou');
-
-    estado.innerHTML = `<strong style="color:var(--acao-manter)">Publicada.</strong> ` +
-      `${formatarNumero(r.linhas)} linhas · a equipe vê ao abrir ou atualizar o app.`;
-    btn.innerHTML = '<i class="fa-solid fa-check"></i> Publicada';
-    toast('Base publicada para a equipe');
-  } catch (e) {
-    // Não some com o botão: publicar de novo é o certo, e o download
-    // continua ali embaixo como saída pelo repositório.
-    estado.innerHTML = `<strong style="color:var(--acao-cancelar)">Não publicou:</strong> ` +
-      escHtml(e.message || String(e)) + '. Tente de novo ou use a opção do repositório.';
-    btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Publicar para a equipe';
-  }
-}
 
 function ligarRespostaPdf() {
   window.addEventListener('cms-ebm-resposta', (ev) => {
@@ -11908,257 +11899,6 @@ function configurarBuscaComX(inputId, wrapId, onChange) {
 /* ============================================================
    ADMIN — lê o XLSX e monta a base compacta
    ============================================================ */
-function acharColuna(row, nome) {
-  const alvo = normalizar(nome);
-  for (const k of Object.keys(row)) if (normalizar(k) === alvo) return k;
-  return null;
-}
-
-/** Código que às vezes vem como número: 21511 não pode virar "21511.0". */
-function codigoDaCelula(v) {
-  if (v == null || v === '') return '';
-  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(v);
-  return String(v).trim();
-}
-
-function dataParaDias(v) {
-  if (v == null || v === '') return -1;
-  if (v instanceof Date) return Math.floor(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate()) / 86400000);
-  if (typeof v === 'number') return Math.round(v - 25569); // serial do Excel
-  const s = String(v).trim();
-  let m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-  if (m) return Math.floor(Date.UTC(+m[3], +m[2] - 1, +m[1]) / 86400000);
-  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000);
-  return -1;
-}
-
-function montarBase(rows, nomeArquivo) {
-  const dicPrep = [], dicMarca = [], dicFaixa = [], dicFab = [], dicFil = [], dicCor = [], dicOc = [];
-  const dicCli = [], dicRef = [], dicComer = [], dicFinan = [];
-  const iPrep = new Map(), iMarca = new Map(), iFaixa = new Map(), iFab = new Map(), iFil = new Map(), iCor = new Map(), iOc = new Map();
-  const iCli = new Map(), iRef = new Map(), iComer = new Map(), iFinan = new Map();
-
-  const idxSimples = (mapa, lista, v) => {
-    let i = mapa.get(v);
-    if (i === undefined) { i = lista.length; lista.push(v); mapa.set(v, i); }
-    return i;
-  };
-
-  const K = {};
-  for (const nome of COLUNAS_XLSX) K[nome] = acharColuna(rows[0] || {}, nome);
-  for (const nome of COLUNAS_XLSX_OPCIONAIS) K[nome] = acharColuna(rows[0] || {}, nome);
-  const faltando = COLUNAS_XLSX.filter(n => !K[n] && n !== 'PORTA' && n !== 'FAIXA');
-
-  // `let` porque a trava de duplicatas, mais abaixo, troca a lista pela
-  // versão sem as repetidas.
-  let linhas = [];
-  const avisos = [];
-  const prepostosDesconhecidos = new Set();
-  let descartadas = 0, semData = 0;
-
-  for (const row of rows) {
-    const bruto = String(row[K['PREPOSTO']] ?? '').trim().toUpperCase();
-    const preposto = PREPOSTO_MAP[bruto] || bruto;
-    const referencia = String(row[K['REFERENCIA']] ?? '').trim();
-    const cor = String(row[K['COR']] ?? '').trim();
-    const codigo = String(row[K['CODIGO']] ?? '').trim();
-    if (!preposto || !referencia || !cor || !codigo) { descartadas++; continue; }
-
-    if (!PREPOSTOS.some(p => p.nome === preposto)) prepostosDesconhecidos.add(preposto);
-
-    const cart = Number(row[K['CART']] || 0) || 0;
-    const fat = Number(row[K['FAT']] || 0) || 0;
-    if (!cart && !fat) { descartadas++; continue; }
-
-    const prev = dataParaDias(row[K['PREV FAT']]);
-    const dfat = dataParaDias(row[K['DATA FAT']]);
-    if (prev < 0 && dfat < 0) semData++;
-
-    // cliente: código manda, o nome fantasia acompanha
-    let ci = iCli.get(codigo);
-    if (ci === undefined) { ci = dicCli.length; dicCli.push([codigo, String(row[K['NOME FANTASIA']] ?? '').trim()]); iCli.set(codigo, ci); }
-
-    let ri = iRef.get(referencia);
-    if (ri === undefined) { ri = dicRef.length; dicRef.push([referencia, String(row[K['DESCRICAO']] ?? '').trim()]); iRef.set(referencia, ri); }
-
-    const ocBruta = String(row[K['OC']] ?? '').trim();
-
-    linhas.push([
-      idxSimples(iPrep, dicPrep, preposto),
-      ci,
-      idxSimples(iMarca, dicMarca, String(row[K['MARCA']] ?? '').trim()),
-      idxSimples(iFab, dicFab, String(row[K['FABRICA']] ?? '').trim()),
-      idxSimples(iFil, dicFil, String(row[K['FILIAL']] ?? '').trim()),
-      ri,
-      idxSimples(iCor, dicCor, cor),
-      Number(row[K['GCI']] || 0) || 0,
-      Number(row[K['NF']] || 0) || 0,
-      ocBruta ? idxSimples(iOc, dicOc, ocBruta) : -1,
-      prev,
-      cart,
-      fat,
-      dfat,
-      // Vazia vira -1, como a OC: senão o "" entraria no dicionário e
-      // apareceria como uma opção em branco na lista do filtro.
-      (() => { const fx = String(row[K['FAIXA']] ?? '').trim();
-               return fx ? idxSimples(iFaixa, dicFaixa, fx) : -1; })(),
-      // Também no fim, e também podendo ser -1: são a ponte com o RFV.
-      (() => { const v = codigoDaCelula(row[K['COD. COMER']]);
-               return v ? idxSimples(iComer, dicComer, v) : -1; })(),
-      (() => { const v = codigoDaCelula(row[K['COD. FINAN']]);
-               return v ? idxSimples(iFinan, dicFinan, v) : -1; })(),
-    ]);
-  }
-
-  /* ── Trava: GCI + REFERÊNCIA + COR não pode repetir ──────────────────
-     Essa trinca é o que identifica um item dentro de uma encomenda, e é
-     parte da chave com que o app grava marcações. Repetida, a mesma
-     encomenda entra duas vezes: os pares somam em dobro nos totais e as
-     duas linhas disputam o mesmo registro de marcação.
-
-     Some a repetida e fica só a primeira. Mas remover calado seria
-     esconder um defeito da origem — então cada caso vai para o log, e
-     quando as linhas repetidas DIFEREM entre si (uma com pares diferentes
-     da outra, por exemplo) o aviso sobe para erro: aí não é cópia, é
-     conflito, e alguém precisa olhar antes de publicar. */
-  const vistas = new Map();
-  const repetidas = [];
-  const conflitos = [];
-  const restantes = [];
-  for (const l of linhas) {
-    if (!l[C.GCI]) { restantes.push(l); continue; }
-    const chave = [l[C.GCI], dicRef[l[C.REF]][0], dicCor[l[C.COR]]].join('|');
-    const antes = vistas.get(chave);
-    if (antes === undefined) { vistas.set(chave, l); restantes.push(l); continue; }
-
-    // Compara o que muda o significado da linha. Preposto e cliente ficam
-    // de fora: um GCI é de um cliente só, e divergência ali é outro
-    // problema, que este aviso não saberia explicar.
-    const relevante = (x) => [x[C.CART], x[C.FAT], x[C.NF], x[C.PREV], x[C.DFAT],
-                              x[C.OC], x[C.FAB], x[C.FIL]].join(',');
-    const conflito = relevante(antes) !== relevante(l);
-    const ondeFica = `GCI ${l[C.GCI]} · ${dicRef[l[C.REF]][0]} · ${dicCor[l[C.COR]]}`;
-    (conflito ? conflitos : repetidas).push(ondeFica);
-  }
-  linhas = restantes;
-
-  if (repetidas.length) {
-    const lista = [...new Set(repetidas)];
-    avisos.push({ tipo: 'aviso', texto:
-      `${formatarNumero(repetidas.length)} linha(s) repetida(s) removida(s) — mesma trinca ` +
-      `GCI + referência + cor, com os mesmos dados: ${lista.slice(0, 6).join(' | ')}` +
-      `${lista.length > 6 ? ` e mais ${lista.length - 6}` : ''}.` });
-  }
-  if (conflitos.length) {
-    const lista = [...new Set(conflitos)];
-    avisos.push({ tipo: 'erro', texto:
-      `${formatarNumero(conflitos.length)} linha(s) repetida(s) com dados DIFERENTES entre si. ` +
-      `Ficou a primeira de cada, mas confira a origem antes de publicar: ` +
-      `${lista.slice(0, 6).join(' | ')}${lista.length > 6 ? ` e mais ${lista.length - 6}` : ''}.` });
-  }
-
-  if (faltando.length) avisos.push({ tipo: 'erro', texto: `Coluna não encontrada: ${faltando.join(', ')}` });
-  if (descartadas) avisos.push({ tipo: 'aviso', texto: `${formatarNumero(descartadas)} linha(s) ignorada(s) por estarem incompletas ou zeradas.` });
-  if (semData) avisos.push({ tipo: 'aviso', texto: `${formatarNumero(semData)} linha(s) sem PREV FAT e sem DATA FAT — não aparecem no filtro de mês.` });
-  if (prepostosDesconhecidos.size) avisos.push({ tipo: 'aviso', texto: `Preposto fora da lista de login: ${[...prepostosDesconhecidos].join(', ')}. As linhas entram na base, mas só o admin as vê.` });
-
-  // A data da base é a maior DATA FAT vista (o dia em que o relatório foi tirado)
-  let dataDia = -1;
-  for (const l of linhas) if (l[C.DFAT] > dataDia) dataDia = l[C.DFAT];
-  if (dataDia < 0) dataDia = hojeEmDias();
-
-  return {
-    base: {
-      v: VERSAO_BASE,
-      gerado: new Date().toISOString(),
-      origem: nomeArquivo,
-      dataDia,
-      dic: { prep: dicPrep, cli: dicCli, marca: dicMarca, faixa: dicFaixa, fab: dicFab,
-             fil: dicFil, ref: dicRef, cor: dicCor, oc: dicOc,
-             comer: dicComer, finan: dicFinan },
-      l: linhas,
-    },
-    avisos,
-  };
-}
-
-async function importarXLSX(file) {
-  if (typeof XLSX === 'undefined') {
-    toast('Biblioteca de planilha não carregou (xlsx.full.min.js).');
-    return;
-  }
-  $('admin-barra').classList.add('show');
-  $('admin-resultado').innerHTML = '';
-  $('admin-card-publicar').style.display = 'none';
-  $('publicar-estado').textContent = '';
-  $('btn-publicar').disabled = false;
-  $('btn-publicar').innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Publicar para a equipe';
-
-  try {
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf, { type: 'array', cellDates: true });
-    const nomeAba = wb.SheetNames.find(n => /DETALHADA/i.test(n)) || wb.SheetNames[0];
-    // O cabeçalho está na linha 2 da planilha (a 1 vem em branco).
-    const ws = wb.Sheets[nomeAba];
-    let rows = XLSX.utils.sheet_to_json(ws, { defval: null, range: 1 });
-    if (rows.length && !acharColuna(rows[0], 'PREPOSTO')) {
-      rows = XLSX.utils.sheet_to_json(ws, { defval: null });   // cabeçalho já na linha 1
-    }
-    if (!rows.length) { throw new Error('A aba está vazia'); }
-
-    const { base, avisos } = montarBase(rows, file.name);
-    if (!base.l.length) { throw new Error('Nenhuma linha aproveitável'); }
-
-    APP.baseNova = base;
-    instalarBase(base);
-    await cacheSalvar(base);
-
-    const totCart = base.l.reduce((s, l) => s + l[C.CART], 0);
-    const totFat = base.l.reduce((s, l) => s + l[C.FAT], 0);
-    const emCarteira = base.l.filter(l => l[C.CART] > 0).length;
-
-    const erro = avisos.some(a => a.tipo === 'erro');
-    $('admin-resultado').innerHTML = `
-      <div class="admin-resumo" style="margin-top:18px;">
-        <div class="ar-item"><div class="v">${formatarNumero(base.l.length)}</div><div class="l">linhas</div></div>
-        <div class="ar-item"><div class="v">${formatarNumero(emCarteira)}</div><div class="l">em carteira</div></div>
-        <div class="ar-item"><div class="v">${formatarNumero(totCart)}</div><div class="l">pares carteira</div></div>
-        <div class="ar-item"><div class="v">${formatarNumero(totFat)}</div><div class="l">pares faturados</div></div>
-        <div class="ar-item"><div class="v">${formatarNumero(base.dic.cli.length)}</div><div class="l">clientes</div></div>
-        <div class="ar-item"><div class="v">${formatarNumero(base.dic.ref.length)}</div><div class="l">referências</div></div>
-      </div>
-      <div class="admin-avisos">
-        <div class="admin-aviso ok"><i class="fa-solid fa-circle-check"></i><span>Base lida e já valendo neste aparelho · relatório de <strong>${diaParaBR(base.dataDia)}</strong>.</span></div>
-        ${avisos.map(a => `<div class="admin-aviso"><i class="fa-solid ${a.tipo === 'erro' ? 'fa-circle-exclamation' : 'fa-triangle-exclamation'}"></i><span>${escHtml(a.texto)}</span></div>`).join('')}
-      </div>`;
-
-    if (!erro) $('admin-card-publicar').style.display = '';
-    atualizarFonteInfo();
-    toast(`${formatarNumero(base.l.length)} linhas importadas`);
-  } catch (e) {
-    console.error(e);
-    $('admin-resultado').innerHTML = `
-      <div class="admin-avisos"><div class="admin-aviso"><i class="fa-solid fa-circle-exclamation"></i><span>Não consegui ler o arquivo: ${escHtml(e.message || e)}</span></div></div>`;
-  } finally {
-    $('admin-barra').classList.remove('show');
-  }
-}
-
-function baixarBase() {
-  if (!APP.baseNova) return;
-  const txt = JSON.stringify(APP.baseNova);
-  const blob = new Blob([txt], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'detalhada.json';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-  toast(`detalhada.json gerado · ${(blob.size / 1048576).toFixed(1)} MB`);
-}
 
 /* ============================================================
    INIT
@@ -12713,29 +12453,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ES.aberto) esFecharLista(); });
   ['es-fichas', 'es-barra'].forEach(id => ligar(id, 'scroll', () => veuDe($(id))));
   ligar('btn-voltar-admin', 'click', () => { show('screen-produtos'); render(); });
-  ligar('file-xlsx', 'change', (e) => {
-    const f = e.target.files[0];
-    if (f) importarXLSX(f);
+  for (const [fam, ui] of Object.entries(FAM_UI)) {
+    ligar(ui.pub, 'click', () => publicarGrade(fam));
+  }
+  ligar('file-grade', 'change', (e) => {
+    importarGrades(e.target.files);
     e.target.value = '';
   });
-  const drop = $('admin-drop');
-  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', (e) => {
-    const f = e.dataTransfer?.files?.[0];
-    if (f) importarXLSX(f);
-  });
-  ligar('btn-baixar', 'click', baixarBase);
-  ligar('btn-publicar', 'click', publicarBase);
-  for (const [fam, ui] of Object.entries(FAM_UI)) {
-    const campo = fam === 'corre' ? 'file-grade' : 'file-gradeg';
-    ligar(ui.pub, 'click', () => publicarGrade(fam));
-    ligar(campo, 'change', (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (f) importarGrade(f, fam);
-      e.target.value = '';
-    });
-  }
+  // O cartão dizia "ou arraste aqui" sem ninguém escutar o arrasto. Agora escuta.
+  const dropGrade = $('grade-drop');
+  ['dragenter', 'dragover'].forEach(ev => dropGrade.addEventListener(ev, (e) => {
+    e.preventDefault(); dropGrade.classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach(ev => dropGrade.addEventListener(ev, (e) => {
+    e.preventDefault(); dropGrade.classList.remove('over');
+  }));
+  dropGrade.addEventListener('drop', (e) => importarGrades(e.dataTransfer?.files));
 
   ligar('btn-atualizar', 'click', async (e) => {
     const btn = e.currentTarget;
@@ -14584,6 +14317,16 @@ html.dark :is(#screen-rfv,#screen-es,#screen-prob,#screen-reat) .rfv-car{ font-w
 .admin-drop i{ font-size:24px; }
 .admin-drop strong{ font-weight:600; }
 .admin-passos li::before{ font-family:var(--ds-mono); font-weight:500; border-radius:6px; }
+/* Um cartão, duas famílias: cada bloco só aparece quando recebeu planilha.
+   A linha em cima separa sem precisar de outra caixa. */
+.fam-bloco{
+  margin-top:20px; padding-top:16px; border-top:1px solid var(--ds-line-soft);
+}
+.fam-titulo{
+  font-family:var(--ds-mono); font-size:10.5px; font-weight:500;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--ds-faint);
+  margin-bottom:10px;
+}
 .ar-item{ border-radius:var(--ds-r-md); background:var(--ds-card-2); border:1px solid var(--ds-line-soft); }
 .ar-item .v{ font-weight:600; font-variant-numeric:tabular-nums; }
 .ar-item .l{ font-family:var(--ds-mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ds-faint); }
