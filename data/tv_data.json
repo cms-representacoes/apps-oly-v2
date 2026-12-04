@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-03T09:46:06.722144-03:00",
+  "generatedAt": "2026-12-04T08:29:59.959195-03:00",
   "config": {
     "cenaSeg": 10,
     "tema": "claro"
   },
   "carteira": {
-    "total": 387728,
+    "total": 384979,
     "meses": [
       {
         "label": "DEZ",
-        "v": 65794
+        "v": 63334
       },
       {
         "label": "JAN",
@@ -17,53 +17,53 @@
       },
       {
         "label": "FEV",
-        "v": 54497
+        "v": 54573
       },
       {
         "label": "MAR",
-        "v": 60194
+        "v": 60230
       },
       {
         "label": "ABR",
-        "v": 60718
+        "v": 60766
       },
       {
         "label": "MAI",
-        "v": 57564
+        "v": 57588
       }
     ],
     "horizonte": "ate mai/26"
   },
   "mes": {
     "label": "DEZEMBRO",
-    "dia": 2,
-    "faturado": 732,
+    "dia": 3,
+    "faturado": 3327,
     "anterior": 149434,
     "anteriorLabel": "novembro",
-    "falta": 65794,
-    "diasUteis": 21,
-    "paresDia": 3133,
-    "projecao": 8418,
-    "barW": 0,
+    "falta": 63334,
+    "diasUteis": 20,
+    "paresDia": 3167,
+    "projecao": 25507,
+    "barW": 2,
     "markW": 100
   },
   "novHoje": {
-    "total": 985,
+    "total": 1504,
     "linhas": [
       [
         "Jorge",
         [
-          138,
+          696,
           0,
           0,
           0,
-          60
+          0
         ]
       ],
       [
         "Willame",
         [
-          36,
+          624,
           0,
           0,
           0,
@@ -73,31 +73,31 @@
       [
         "Leandro",
         [
-          120,
           0,
           0,
           0,
-          60
+          0,
+          0
         ]
       ],
       [
         "Rafael",
         [
-          144,
-          39,
-          0,
+          72,
           40,
+          0,
+          0,
           0
         ]
       ],
       [
         "Mariana",
         [
-          252,
+          72,
           0,
           0,
           0,
-          96
+          0
         ]
       ],
       [
@@ -113,12 +113,12 @@
     ]
   },
   "novMes": {
-    "total": 985,
+    "total": 2489,
     "linhas": [
       [
         "Jorge",
         [
-          138,
+          834,
           0,
           0,
           0,
@@ -128,7 +128,7 @@
       [
         "Willame",
         [
-          36,
+          660,
           0,
           0,
           0,
@@ -148,8 +148,8 @@
       [
         "Rafael",
         [
-          144,
-          39,
+          216,
+          79,
           0,
           40,
           0
@@ -158,7 +158,7 @@
       [
         "Mariana",
         [
-          252,
+          324,
           0,
           0,
           0,
@@ -180,29 +180,29 @@
   "ticker": [
     {
       "c": "#F0A030",
-      "t": "faltam 65.794 pares para zerar a carteira de dezembro"
+      "t": "faltam 63.334 pares para zerar a carteira de dezembro"
     },
     {
       "c": "#2BC48A",
-      "t": "+985 pares novos entraram na carteira hoje"
+      "t": "+1.504 pares novos entraram na carteira hoje"
     },
     {
       "c": "#2BC48A",
-      "t": "dezembro acumula 985 pares novos na carteira"
+      "t": "dezembro acumula 2.489 pares novos na carteira"
     },
     {
       "c": "#9B6BF0",
-      "t": "carteira aberta do periodo: 387.728 pares"
+      "t": "carteira aberta do periodo: 384.979 pares"
     },
     {
       "c": "#9B6BF0",
-      "t": "DEZ e o maior mes da carteira: 65.794 pares"
+      "t": "DEZ e o maior mes da carteira: 63.334 pares"
     },
     {
       "c": "#9B6BF0",
       "t": "proximo grande faturamento: 30/12 - CASA PIO (16.366 pares)"
     }
   ],
-  "publicadoEm": "2026-12-03T12:46:07.687Z",
+  "publicadoEm": "2026-12-04T11:30:00.867Z",
   "por": "script diario"
 }
