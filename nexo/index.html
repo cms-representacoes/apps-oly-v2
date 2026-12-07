@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexo</title>
+<meta name="theme-color" content="#A3E400">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./nexo-32.png">
+<link rel="apple-touch-icon" href="./nexo-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nexo">
+<!--
+  Porta do aplicativo (07/12/2026). O app de verdade mora em /apps-oly/, que é a área do Portal: instalado
+  o Portal, o Chrome dizia "esse app já está instalado" e só criava um atalho (com o selo do Chrome, aberto no
+  navegador). Aqui, fora da área do Portal, ele instala como aplicativo próprio. A tela é o mesmo app, em tela
+  cheia; como é o mesmo site, login, histórico e tema valem iguais.
+-->
+<style>
+  html, body { margin:0; height:100%; background:#C4FA28; }
+  iframe { position:fixed; inset:0; width:100%; height:100%; border:0; display:block; }
+</style>
+</head>
+<body>
+<iframe id="app" title="Nexo" allow="microphone; clipboard-read; clipboard-write; web-share; fullscreen; geolocation; camera; notifications"></iframe>
+<script>
+  // O que vier depois do "?" (ex.: um link com produtos escolhidos) segue para o app.
+  const alvo = new URL('../../apps-oly/assistente/?agente=1&app=nexo', location.href);
+  new URLSearchParams(location.search).forEach((v, k) => alvo.searchParams.set(k, v));
+  document.getElementById('app').src = alvo.href;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+</script>
+</body>
+</html>
