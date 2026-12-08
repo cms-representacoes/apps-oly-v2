@@ -4238,14 +4238,16 @@ html.dark-mode #homeScreen{ background:transparent; }
               </div>
               <div>
                 <label class="order-field-label" for="oxPriceTable">Tab. de Preço <span class="req-mark">*</span></label>
-                <input id="oxPriceTable" class="order-field-control" list="oxPriceTableList" placeholder="Ex.: OL029" data-required="1" autocomplete="off" />
-                <!-- as da coleção 1S27 vêm primeiro; as anteriores ficam para
-                     quem ainda digita pedido de coleção passada -->
+                <input id="oxPriceTable" class="order-field-control" list="oxPriceTableList" placeholder="Ex.: OL032" data-required="1" autocomplete="off" />
+                <!-- só as da coleção de agora. As anteriores (OL024/25/26/28/29
+                     e UA037/39) saíram em 08/12/2026: estavam ali para quem
+                     ainda digitasse pedido de coleção passada, e o que
+                     acontecia era o contrário - o vendedor escolhia a velha da
+                     lista e o pedido entrava na tabela errada. Quem precisar de
+                     uma vencida digita. -->
                 <datalist id="oxPriceTableList">
-                  <option value="OL029">Olympikus · 1S27</option>
+                  <option value="OL032">Olympikus · 1S27</option>
                   <option value="UA040">Under Armour · SS27</option>
-                  <option value="OL025"></option>
-                  <option value="OL024"></option>
                 </datalist>
               </div>
 
@@ -9418,12 +9420,12 @@ const ORDER_EXPORT_DEFAULTS = {
   commission: "",
   clientCode: "",
   payment: "",
-  /* As tabelas da colecao de agora, desde 24/11/2026: a Olympikus passou a
-     OL029 (1S27) e a Under Armour a UA040 (SS27). Estavam nas anteriores
-     (OL026 e UA037), entao o campo abria preenchido com a tabela velha e o
-     pedido saia nela se ninguem reparasse. As antigas seguem na lista ao
-     lado, para quem ainda digita pedido de colecao passada. */
-  priceTable: (MARCA_ATUAL.id === "ua" ? "UA040" : "OL029"),
+  /* As tabelas da colecao de agora: Olympikus OL032 (1S27) e Under Armour
+     UA040 (SS27). A OL029 saiu em 08/12/2026 - apurada nos pedidos reais do
+     EBM, ela parou de receber pedido em 30/11/2026 e a OL032 e a unica
+     digitada em dezembro. Enquanto ela era o padrao, o campo abria com a
+     tabela velha e o pedido saia nela se ninguem reparasse. */
+  priceTable: (MARCA_ATUAL.id === "ua" ? "UA040" : "OL032"),
   campaign: "",
   packing: "M: Musical",
   deliveryType: "3: Total Artigo/Cor",
@@ -16005,7 +16007,7 @@ function _atualizarLabelRascunho(){
    Os pedidos novos ja nascem com a marca gravada. Os antigos nao tem o campo,
    e ai ela sai de quatro sinais, do mais firme para o mais frouxo:
 
-   1. a tabela de preco - OL029, OL025 sao Olympikus; UA040 e Under Armour.
+   1. a tabela de preco - OL032, OL029 sao Olympikus; UA040 e Under Armour.
       E campo obrigatorio do pedido, entao quase sempre resolve sozinha;
    2. a campanha, que termina em OLY ou em UA;
    3. o artigo estar no catalogo aberto agora - se esta, o pedido e desta marca;
@@ -17148,7 +17150,7 @@ loadCatalog({ cacheBust:false });
               </div>
               <div>
                 <label class="order-field-label" for="rxPriceTable">Tab. de Preço</label>
-                <input id="rxPriceTable" class="order-field-control" list="oxPriceTableList" placeholder="Ex.: OL029" autocomplete="off" />
+                <input id="rxPriceTable" class="order-field-control" list="oxPriceTableList" placeholder="Ex.: OL032" autocomplete="off" />
               </div>
 
               <div>
