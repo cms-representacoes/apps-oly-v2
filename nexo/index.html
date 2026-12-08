@@ -19,10 +19,25 @@
 -->
 <style>
   html, body { margin:0; height:100%; background:#C4FA28; }
-  iframe { position:fixed; inset:0; width:100%; height:100%; border:0; display:block; }
+  body { display:flex; flex-direction:column; }
+  iframe { flex:1; width:100%; min-height:0; border:0; display:block; }
+  /* Aberta pelo navegador, a porta oferece a instalação do próprio Chrome (08/12/2026). */
+  .instalar { display:flex; align-items:center; gap:10px; padding:10px 12px; background:#1f3309; color:#E6FF95;
+    font:14px/1.3 Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .instalar[hidden] { display:none; }
+  .instalar img { width:36px; height:36px; border-radius:9px; flex:none; }
+  .instalar span { flex:1; min-width:0; }
+  .instalar .bt { flex:none; min-height:40px; padding:0 16px; border:0; border-radius:999px; background:#C4FA28; color:#132000; font:700 14px Inter, system-ui, sans-serif; cursor:pointer; }
+  .instalar .x { flex:none; width:34px; height:34px; border:0; background:transparent; color:#E6FF95; font-size:22px; cursor:pointer; border-radius:50%; }
 </style>
 </head>
 <body>
+<div class="instalar" id="instalar" hidden>
+  <img src="./nexo-192.png" alt="">
+  <span><b>Instale o Nexo</b><br>ícone na tela, tela cheia e avisos</span>
+  <button type="button" class="bt" id="btInstalar">Instalar</button>
+  <button type="button" class="x" id="btFechar" aria-label="Agora não">×</button>
+</div>
 <iframe id="app" title="Nexo" allow="microphone; clipboard-read; clipboard-write; web-share; fullscreen; geolocation; camera; notifications"></iframe>
 <script>
   // O que vier depois do "?" (ex.: um link com produtos escolhidos) segue para o app.
@@ -30,6 +45,15 @@
   new URLSearchParams(location.search).forEach((v, k) => alvo.searchParams.set(k, v));
   document.getElementById('app').src = alvo.href;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  // O Chrome só oferece instalar (beforeinstallprompt) quando o Nexo ainda não está instalado neste aparelho.
+  let pedido = null;
+  const barra = document.getElementById('instalar');
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; barra.hidden = false; });
+  window.addEventListener('appinstalled', () => { barra.hidden = true; pedido = null; });
+  document.getElementById('btInstalar').addEventListener('click', async () => {
+    if (!pedido) return; barra.hidden = true; pedido.prompt(); await pedido.userChoice.catch(() => {}); pedido = null;
+  });
+  document.getElementById('btFechar').addEventListener('click', () => { barra.hidden = true; });
 </script>
 </body>
 </html>
