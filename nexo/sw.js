@@ -6,6 +6,13 @@
    O aviso chega vazio do worker (Web Push) e o texto é buscado em pegarNotif. */
 const WORKER_URL = 'https://repasse-worker-cms.marcosrep-cms.workers.dev/';
 const NEXO = './';
+// Botões embaixo do aviso aberto (o Android aceita até 2): o atalho da tela certa e "Perguntar ao Nexo" (09/12/2026).
+const ATALHO = {
+  'showroom':       { titulo: 'Ver no Showroom', url: 'https://cms-representacoes.github.io/apps-oly/vitrine/' },
+  'alerta-produto': { titulo: 'Ver no Showroom', url: 'https://cms-representacoes.github.io/apps-oly/vitrine/' },
+  'carteira-dia':   { titulo: 'Abrir a Detalhada', url: 'https://cms-representacoes.github.io/apps-oly-v2/detalhada/' },
+  'clientes-ebm':   { titulo: 'Ver clientes', url: 'https://cms-representacoes.github.io/apps-oly/clientes/' },
+};
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -25,9 +32,11 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   // O navegador exige mostrar alguma coisa a cada aviso: sem texto, vai o genérico.
   if (!msgs.length) msgs = [{ titulo: 'Nexo', texto: 'Você tem novidades no Nexo.', url: NEXO }];
   for (const m of msgs.slice(-3)) {
+    const atalho = ATALHO[m.tag];
     await self.registration.showNotification(m.titulo || 'Nexo', {
-      body: m.texto || '', icon: './nexo-192.png', badge: './nexo-64.png', lang: 'pt-BR',
-      tag: m.tag || undefined, renotify: !!m.tag, data: { url: m.url || NEXO },
+      body: m.texto || '', icon: new URL('./nexo-192.png', self.registration.scope).href, badge: new URL('./nexo-64.png', self.registration.scope).href, lang: 'pt-BR',
+      tag: m.tag || undefined, renotify: !!m.tag, data: { url: m.url || NEXO, atalho: atalho ? atalho.url : '' },
+      actions: [...(atalho ? [{ action: 'atalho', title: atalho.titulo }] : []), { action: 'nexo', title: 'Perguntar ao Nexo' }],
     });
   }
 })()));
@@ -36,6 +45,8 @@ self.addEventListener('push', e => e.waitUntil((async () => {
 // da porta); fechado, abre já com a pergunta no endereço.
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const atalho = e.notification.data && e.notification.data.atalho;
+  if (e.action === 'atalho' && atalho) { e.waitUntil(self.clients.openWindow(atalho)); return; }
   const alvo = new URL((e.notification.data && e.notification.data.url) || NEXO, self.registration.scope).href;
   e.waitUntil((async () => {
     const abertas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
