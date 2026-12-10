@@ -34,7 +34,7 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   for (const m of msgs.slice(-3)) {
     const atalho = ATALHO[m.tag];
     await self.registration.showNotification(m.titulo || 'Nexo', {
-      body: m.texto || '', icon: new URL('./nexo-192.png', self.registration.scope).href, badge: new URL('./nexo-64.png', self.registration.scope).href, lang: 'pt-BR',
+      body: m.texto || '', icon: new URL('./nexo-192.png', self.registration.scope).href, badge: new URL('./nexo-badge.png', self.registration.scope).href, lang: 'pt-BR',
       tag: m.tag || undefined, renotify: !!m.tag, data: { url: m.url || NEXO, atalho: atalho ? atalho.url : '' },
       actions: [...(atalho ? [{ action: 'atalho', title: atalho.titulo }] : []), { action: 'nexo', title: 'Perguntar ao Nexo' }],
     });
