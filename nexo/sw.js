@@ -10,6 +10,7 @@ const NEXO = './';
 const ATALHO = {
   'showroom':       { titulo: 'Ver no Showroom', url: 'https://cms-representacoes.github.io/apps-oly/vitrine/' },
   'alerta-produto': { titulo: 'Ver no Showroom', url: 'https://cms-representacoes.github.io/apps-oly/vitrine/' },
+  'meta-produtiva': { titulo: 'Ver no Showroom', url: 'https://cms-representacoes.github.io/apps-oly/vitrine/' },
   'carteira-dia':   { titulo: 'Abrir a Detalhada', url: 'https://cms-representacoes.github.io/apps-oly-v2/detalhada/' },
   'clientes-ebm':   { titulo: 'Ver clientes', url: 'https://cms-representacoes.github.io/apps-oly/clientes/' },
 };
