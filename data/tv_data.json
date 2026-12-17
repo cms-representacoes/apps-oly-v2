@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T08:48:33.374598-03:00",
+  "generatedAt": "2026-12-17T10:51:38.741617-03:00",
   "config": {
     "cenaSeg": 10,
     "tema": "claro"
@@ -203,6 +203,6 @@
       "t": "proximo grande faturamento: 30/12 - CASA PIO (19.174 pares)"
     }
   ],
-  "publicadoEm": "2026-12-17T11:48:34.421Z",
-  "por": "script diario"
+  "publicadoEm": "2026-12-17T13:51:39.698Z",
+  "por": "MARCOS (DEV)"
 }
