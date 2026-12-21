@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-19T08:17:39.993032-03:00",
+  "generatedAt": "2026-12-21T08:53:35.196797-03:00",
   "config": {
     "cenaSeg": 10,
     "tema": "claro"
   },
   "carteira": {
-    "total": 414697,
+    "total": 414811,
     "meses": [
       {
         "label": "DEZ",
@@ -13,23 +13,23 @@
       },
       {
         "label": "JAN",
-        "v": 25621
+        "v": 25687
       },
       {
         "label": "FEV",
-        "v": 47075
+        "v": 47087
       },
       {
         "label": "MAR",
-        "v": 59409
+        "v": 59421
       },
       {
         "label": "ABR",
-        "v": 75292
+        "v": 75304
       },
       {
         "label": "MAI",
-        "v": 82824
+        "v": 82836
       }
     ],
     "horizonte": "ate mai/26"
@@ -48,12 +48,12 @@
     "markW": 100
   },
   "novHoje": {
-    "total": 1775,
+    "total": 1889,
     "linhas": [
       [
         "Jorge",
         [
-          798,
+          912,
           0,
           0,
           0,
@@ -113,12 +113,12 @@
     ]
   },
   "novMes": {
-    "total": 108275,
+    "total": 108389,
     "linhas": [
       [
         "Jorge",
         [
-          10530,
+          10644,
           124,
           75,
           0,
@@ -184,25 +184,25 @@
     },
     {
       "c": "#2BC48A",
-      "t": "+1.775 pares novos entraram na carteira hoje"
+      "t": "+1.889 pares novos entraram na carteira hoje"
     },
     {
       "c": "#2BC48A",
-      "t": "dezembro acumula 108.275 pares novos na carteira"
+      "t": "dezembro acumula 108.389 pares novos na carteira"
     },
     {
       "c": "#9B6BF0",
-      "t": "carteira aberta do periodo: 414.697 pares"
+      "t": "carteira aberta do periodo: 414.811 pares"
     },
     {
       "c": "#9B6BF0",
-      "t": "MAI e o maior mes da carteira: 82.824 pares"
+      "t": "MAI e o maior mes da carteira: 82.836 pares"
     },
     {
       "c": "#9B6BF0",
       "t": "proximo grande faturamento: 30/12 - CASA PIO (19.174 pares)"
     }
   ],
-  "publicadoEm": "2026-12-19T11:17:42.615Z",
+  "publicadoEm": "2026-12-21T11:53:36.259Z",
   "por": "script diario"
 }
