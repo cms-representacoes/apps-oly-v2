@@ -17,17 +17,58 @@
        categorias aparecia por um instante. Aqui, antes de qualquer pintura,
        a página já nasce na vitrine; a marca sai quando a vitrine assume. -->
   <script>
+    /* ══ CHAVE: o catálogo abre direto na vitrine, sem a tela de categorias ══
+       Por enquanto só para MARCOS (DEV). PARA LIBERAR A TODOS, troque false
+       por true na linha de baixo - é a única mudança.
+       Com ?inicio=1 no endereço o DEV vê a versão antiga, para comparar. */
+    var VITRINE_DIRETA_PARA_TODOS = false;
+
+    /* ══ CHAVE: o visual novo, com a cara do portal novo ══
+       Separada da de cima: uma pode ser liberada sem a outra. PARA LIBERAR A
+       TODOS, troque false por true na linha de baixo.
+       Com ?visual=antigo no endereço o DEV vê o visual atual. */
+    var VISUAL_NOVO_PARA_TODOS = false;
+
+    var SESSAO_DEV = (function(){
+      try{
+        var s = JSON.parse(localStorage.getItem("cms_portal_session_v1") || "null");
+        return !!(s && s.expiraEm && new Date(s.expiraEm).getTime() >= Date.now() &&
+                  String(s.nome || "").trim().toUpperCase() === "MARCOS (DEV)");
+      }catch(_){ return false; }
+    })();
+    var VITRINE_DIRETA = SESSAO_DEV ? !/[?&]inicio=1(&|$)/.test(location.search) : VITRINE_DIRETA_PARA_TODOS;
+    var VISUAL_NOVO    = SESSAO_DEV ? !/[?&]visual=antigo(&|$)/.test(location.search) : VISUAL_NOVO_PARA_TODOS;
+    if(VITRINE_DIRETA) document.documentElement.classList.add("vitrine-direta");
+    if(VISUAL_NOVO){
+      document.documentElement.classList.add("visual-novo");
+      if(/[?&]marca=ua(&|$)/i.test(location.search)) document.documentElement.classList.add("visual-ua");
+    }
     try{ if(sessionStorage.getItem("cat_voltaVitrine") !== null) document.documentElement.classList.add("volta-vitrine"); }catch(_){}
   </script>
   <style>
     html.volta-vitrine #homeScreen{ display:none !important; }
     html.volta-vitrine #app{ display:block !important; }
+    html.vitrine-direta #homeScreen,
+    html.vitrine-direta #btnBackToHome,
+    html.vitrine-direta #btnCfgImagens{ display:none !important; }
+    /* as peças novas só existem com a chave ligada */
+    html:not(.vitrine-direta) .so-vitrine-direta{ display:none !important; }
   </style>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    // a fonte do portal novo, pedida do mesmo jeito que lá: sem travar a pintura
+    if(VISUAL_NOVO) (function(){
+      var l = document.createElement("link");
+      l.rel = "stylesheet"; l.media = "print"; l.onload = function(){ l.media = "all"; };
+      l.href = "https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap";
+      document.head.appendChild(l);
+    })();
+  </script>
 
   <!-- Tailwind CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -2912,6 +2953,9 @@
   transition:background .15s ease, border-color .15s ease;
 }
 .portal-btn:hover{ background:#F8FAFC; border-color:#CBD5E1; color:#334155; }
+/* no escuro, uma regra geral pintava a letra de quase branco sobre o branco */
+.dark-mode .portal-btn{ color:#475569 !important; }
+.dark-mode .portal-btn:hover{ color:#334155 !important; }
 .portal-btn:focus-visible{ outline:2px solid #475569; outline-offset:2px; }
 .portal-btn svg{ width:14px; height:14px; flex:none; }
 .portal-btn i{ font-size:12px; }
@@ -3201,6 +3245,497 @@ html.dark-mode #homeScreen{ background:transparent; }
   #catRail .cr-gen .cr-ico{ width:28px; height:28px; }
   #catRail .cr-gen i{ font-size:13px; }
 }
+
+/* ══ Vitrine direta (ver VITRINE_DIRETA, no topo do arquivo) ══════════════
+   Tudo aqui depende da classe no <html>: sem a chave, nada disto vale. */
+#btnCfgVitrine{ order:9; }
+.vit-aviso{ display:none; align-items:center; gap:6px; font-size:12px; font-weight:700;
+  color:var(--primary); white-space:nowrap; }
+html.buscando-tudo .vit-aviso{ display:inline-flex; }
+@media (min-width:768px){
+  html.buscando-tudo .vit-aviso-cel{ display:none; }
+  html.buscando-tudo .selo-conta{ margin-right:0; }
+  html.buscando-tudo .filtro-chips:has(.selo-conta:empty) .selo-colecao{ margin-right:0; }
+  html.buscando-tudo .vit-aviso-chips{ margin-right:auto; }
+}
+@media (max-width:767.98px){
+  html.buscando-tudo .vit-aviso-chips{ display:none; }
+  html.buscando-tudo .vit-aviso-cel{ display:flex; margin:-6px 0 8px 4px; }
+}
+
+/* a fileira de categorias do celular, dentro da barra de cima */
+#catFita{ display:none; }
+@media (max-width:767.98px){
+  html.vitrine-direta #catFita{
+    display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; overflow-y:hidden;
+    padding:0 12px 8px; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+  }
+  #catFita::-webkit-scrollbar{ display:none; }
+  #catFita button{
+    flex:none; min-height:44px; min-width:44px; padding:0 15px; border-radius:999px;
+    font-size:13px; font-weight:800; white-space:nowrap; cursor:pointer;
+    background:#F7F8FC; color:#334155;
+    border:1px solid color-mix(in srgb, var(--primary) 16%, transparent);
+  }
+  #catFita button.vit-corre{ color:#C2410C; border-color:#FDBA74; }
+  html.dark-mode #catFita button{ color:#D7DCEC; }
+  html.dark-mode #catFita button.vit-corre{ color:#FDBA74; border-color:rgba(253,186,116,.35)!important; }
+  #catFita button.active{ background:var(--primary); border-color:var(--primary); color:#fff; }
+  html.dark-mode #catFita button.active{ background:var(--primary)!important;
+    border-color:var(--primary)!important; color:#15181F; }
+}
+
+/* a linha CORRE na coluna: um risco, e o nome em laranja como nos cards */
+#catRail .vit-risco{ height:1px; background:#DDE2EE; margin:2px 4px; flex:none; }
+.dark-mode #catRail .vit-risco{ background:#2A3357; }
+#catRail .cr-btn.vit-corre span{ color:#C2410C; }
+.dark-mode #catRail .cr-btn.vit-corre span{ color:#FDBA74; }
+#catRail .cr-btn.vit-corre .cr-ico{ background:rgba(249,115,22,.13); }
+#catRail .cr-btn.vit-corre .cr-ico i{ color:#C2410C; }
+.dark-mode #catRail .cr-btn.vit-corre .cr-ico i{ color:#FDBA74; }
+#catChipsWrap .vit-corre:not(.active) span, #catChipsWrap .vit-corre:not(.active) i{ color:#C2410C; }
+.dark-mode #catChipsWrap .vit-corre:not(.active) span,
+.dark-mode #catChipsWrap .vit-corre:not(.active) i{ color:#FDBA74; }
+
+/* com sete categorias, os botões baixam para 44px e a coluna cabe na tela */
+@media (min-width:768px){
+  html.vitrine-direta #catRail .cr-lista{ gap:5px; }
+  html.vitrine-direta #catRail .cr-btn{ min-height:44px; padding-top:3px; padding-bottom:3px; gap:2px; }
+  html.vitrine-direta #catRail .cr-btn .cr-ico{ width:24px; height:24px; }
+  html.vitrine-direta #catRail .cr-btn i{ font-size:12px; }
+  html.vitrine-direta #catRail .cr-tit-gen{ margin:8px 0 6px; padding-top:8px; }
+}
+@media (min-width:1280px), (min-width:1024px) and (pointer:coarse){
+  html.vitrine-direta #catRail{ padding-top:10px; padding-bottom:10px; }
+  html.vitrine-direta #catRail .cr-cat{ gap:8px; padding-left:10px; padding-right:6px; }
+  html.vitrine-direta #catRail .cr-cat .cr-nome{ white-space:nowrap; }
+  html.vitrine-direta #catRail .cr-cat .cr-ico{ width:30px; height:30px; }
+  html.vitrine-direta #catRail .cr-tit{ margin-bottom:6px; }
+  html.vitrine-direta #crToggle{ margin-bottom:-14px; position:relative; z-index:1; }
+  html.vitrine-direta #grid.trilha-fechada #crToggle{ margin:0 auto; }
+}
+
+/* no menu de configurações só fica Prepostos: ocupa a largura toda */
+html.vitrine-direta #btnCfgPrepostos{ grid-column:1 / -1; }
+
+/* Classificação e Exibir preços, na gaveta */
+#vitTierGrade{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:4px; }
+#vitTierGrade button{ min-height:44px; border-radius:14px; font-size:13px; font-weight:800;
+  border:1px solid var(--border); background:var(--card-bg); color:var(--text); cursor:pointer; }
+#vitTierGrade button[data-vtier=""]{ grid-column:1 / -1; }
+#vitTierGrade button.active{ background:var(--primary); border-color:var(--primary); color:#fff; }
+.dark-mode #vitTierGrade button.active{ color:#15181F; }
+#vitPrecos{ min-height:50px; }
+#vitPrecos .pref-switch{ display:block; }
+</style>
+<style id="visual-novo">
+/* ══ VISUAL NOVO (ver VISUAL_NOVO, no topo do arquivo) ═══════════════════
+   A vitrine com a cara do portal novo: fundo liso, cartões na mesma família
+   de azul, Gabarito e roxo cheio só no que está escolhido. Tudo depende de
+   html.visual-novo; sem a chave, nada daqui vale. */
+
+/* ── cores ── --primary é a cor de LETRA e ícone; --cheio, a do que está
+   escolhido (sempre com letra branca); --suave, a dos botões em repouso.
+   Vai também no body porque o .dark-mode é posto nos dois. */
+html.visual-novo, html.visual-novo body{
+  --bg:#E4E9F6; --text:#131A33; --muted:#525C7A; --border:#CBD3E8;
+  --card-bg:#fff; --card-chip:#EDF0F9; --input-bg:#fff; --barra:#fff;
+  --primary:#7C3AED; --primary-rgb:124,58,237; --ring:rgba(124,58,237,.35);
+  --cheio:#7C3AED; --suave:#EFE7FD; --suave-forte:#E2D4FB; --suave-tinta:#6D28D9;
+  --foto-tinta:#6D28D9; --corre:#C2410C; --fio:transparent;
+}
+html.visual-novo.dark-mode, html.visual-novo.dark-mode body{
+  --bg:#080D1A; --text:#F1F5FD; --muted:#BAC5DF; --border:#4C609A;
+  --card-bg:#293960; --card-chip:#374974; --input-bg:#1C2746; --thumb-bg:#fff; --barra:#1C2746;
+  --primary:#CDBBFF; --primary-rgb:205,187,255; --ring:rgba(205,187,255,.45);
+  --cheio:#8655F5; --suave:rgba(139,92,246,.32); --suave-forte:rgba(139,92,246,.5); --suave-tinta:#DDD0FF;
+  --corre:#FDBA74; --fio:rgba(255,255,255,.09);
+}
+html.visual-novo.visual-ua, html.visual-novo.visual-ua body{
+  --primary:#C4141D; --primary-rgb:226,29,38; --ring:rgba(226,29,38,.35);
+  --cheio:#E21D26; --suave:#FCE6E7; --suave-forte:#F9CFD1; --suave-tinta:#B0121A; --foto-tinta:#B0121A;
+}
+html.visual-novo.visual-ua.dark-mode, html.visual-novo.visual-ua.dark-mode body{
+  --primary:#FFA9AE; --primary-rgb:255,169,174; --ring:rgba(255,169,174,.45);
+  --cheio:#E21D26; --suave:rgba(226,29,38,.38); --suave-forte:rgba(226,29,38,.55); --suave-tinta:#FFD9DB;
+}
+
+/* ── fundo liso e fonte ── */
+html.visual-novo, html.visual-novo.dark-mode{ background:var(--bg); }
+html.visual-novo body::before{ display:none; }
+html.visual-novo body{ font-family:'Gabarito',system-ui,sans-serif; }
+
+/* ── peças comuns ── */
+html.visual-novo .text-oly-muted{ color:var(--muted) !important; }
+html.visual-novo .text-oly-text{ color:var(--text) !important; }
+html.visual-novo .border-oly-border{ border-color:var(--border) !important; }
+html.visual-novo .bg-oly-bg{ background-color:#F4F6FC !important; }
+html.visual-novo.dark-mode .bg-oly-bg{ background-color:var(--card-chip) !important; }
+html.visual-novo .bg-oly-blue{ background-color:var(--cheio) !important; }
+/* tudo que é preenchido e leva letra branca usa --cheio: no escuro, --primary
+   é clara (é cor de letra) e o branco sumiria em cima dela */
+html.visual-novo :is(.bulk-select-btn.primary,.cart-fab-finalize,.bulk-n:not(#btnBulkAccDate .bulk-n),.colecao-pill.active,.tier-pill.active,
+  .lay-opt.on,.mp-aba-active,.mp-periodo-pill.active,.mp-pedido-btn.primary,.mp-pedido-prod-qty,.sel-btn.link,.viewer-acao.grade,
+  .grade-size-cell.selected,.carousel-dot.active,#miniCartFab,.topo-fab,[style*="background:var(--primary)"]){
+  background:var(--cheio) !important; border-color:var(--cheio) !important; color:#fff !important; }
+html.visual-novo .bg-oly-blue, html.visual-novo .bg-oly-blue :is(span,i){ color:#fff !important; }
+html.visual-novo.dark-mode .shadow-card{ box-shadow:none !important; }
+
+/* ── barra de cima ── */
+html.visual-novo #app > header{ background:var(--barra) !important; border-color:var(--border) !important;
+  backdrop-filter:none; }
+html.visual-novo.dark-mode #app > header{ border-color:var(--fio) !important; }
+html.visual-novo .actionbar-wrap::after{ background:linear-gradient(to right, transparent, var(--barra)); }
+html.visual-novo #actionBar > button, html.visual-novo #searchWrap{ border-color:var(--border) !important; }
+html.visual-novo.dark-mode #actionBar > button,
+html.visual-novo.dark-mode #searchWrap{ background:var(--card-bg) !important; border-color:var(--fio) !important; }
+html.visual-novo.dark-mode #searchWrap button{ background:transparent !important; }
+html.visual-novo #searchInput{ background:transparent !important; }
+html.visual-novo #searchInput::placeholder{ color:var(--muted) !important; }
+html.visual-novo #btnClear.limpar-aceso{ background:#C2410C !important; border-color:#C2410C !important; box-shadow:none; }
+html.visual-novo .action-btn-mobile-label{ font-size:12px; font-weight:600; letter-spacing:-.01em; }
+html.visual-novo #app > header [id$="Badge"]{ font-size:12px; }
+
+/* ── fila do topo: tudo neutro, e só a escolhida acende ── */
+html.visual-novo .filtro-chips .chip-f{ background:var(--card-bg); color:var(--text); border-color:var(--border);
+  font-size:12px; font-weight:600; letter-spacing:.02em; box-shadow:none; }
+html.visual-novo.dark-mode .filtro-chips .chip-f{ border-color:var(--fio); }
+html.visual-novo .filtro-chips .chip-f .chip-f-n{ font-size:12px; opacity:1; color:var(--muted); }
+html.visual-novo .filtro-chips .chip-f:hover{ border-color:var(--primary); }
+html.visual-novo .filtro-chips .chip-f.on{ background:var(--cheio); border-color:var(--cheio); color:#fff; }
+html.visual-novo .filtro-chips .chip-f.on .chip-f-n{ color:#fff; }
+html.visual-novo .selo-colecao{ background:var(--card-bg); border-color:var(--border); font-size:13px; }
+html.visual-novo.dark-mode .selo-colecao{ border-color:var(--fio); }
+html.visual-novo .selo-colecao .seta{ opacity:1; }
+html.visual-novo .selo-conta{ font-size:13px; font-weight:600; border-color:transparent; padding-left:6px; color:var(--muted) !important; }
+html.visual-novo .vit-aviso{ font-size:13px; font-weight:600; }
+/* menu da coleção */
+html.visual-novo .col-pop{ background:var(--card-bg); border-color:var(--border); border-radius:18px; }
+html.visual-novo.dark-mode .col-pop{ background:#1C2746; box-shadow:0 18px 34px -16px rgba(0,0,0,.75); }
+html.visual-novo .col-pop-tit{ font-size:12px; letter-spacing:0; text-transform:none; }
+html.visual-novo .col-pop-op{ min-height:44px; border-radius:12px; font-size:15px; color:var(--text); }
+html.visual-novo .col-pop-op .n{ font-size:13px; }
+html.visual-novo .col-pop-op:hover{ background:var(--card-chip); }
+html.visual-novo .col-pop-op.on{ background:var(--cheio); color:#fff; }
+html.visual-novo .col-pop-op.on :is(.n,.tick,span){ color:#fff !important; }
+
+/* ── categorias: coluna e fileira ── */
+html.visual-novo #catRail{ background:var(--card-bg); border-color:var(--border); border-radius:22px; box-shadow:none; }
+html.visual-novo.dark-mode #catRail{ border-color:var(--fio); }
+html.visual-novo #grid.trilha-fechada > #catRail{ border-radius:14px; }
+html.visual-novo #catRail .cr-tit{ font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--muted); }
+html.visual-novo #catRail .cr-btn{ background:var(--card-chip) !important; border-color:transparent !important;
+  color:var(--text); font-weight:600; }
+html.visual-novo #catRail .cr-gen, html.visual-novo #catRail .cr-curto{ font-size:12px; letter-spacing:-.01em; }
+html.visual-novo #catRail .cr-btn span{ color:inherit; }
+html.visual-novo #catRail .cr-btn .cr-ico, html.visual-novo #catRail .cr-btn .cr-ico i{ color:var(--primary); background:transparent; }
+html.visual-novo #catRail .cr-btn .cr-ico i{ font-size:15px; }
+html.visual-novo #catRail .cr-btn:hover{ background:var(--suave) !important; }
+html.visual-novo #catRail .cr-btn.vit-corre, html.visual-novo #catRail .cr-btn.vit-corre .cr-ico i{ color:var(--corre); }
+html.visual-novo #catRail .cr-btn.active{ background:var(--cheio) !important; color:#fff !important; box-shadow:none; }
+html.visual-novo #catRail .cr-btn.active :is(span,i){ color:#fff !important; }
+html.visual-novo #catRail .cr-btn.active .cr-ico{ background:transparent; }
+html.visual-novo #crToggle{ background:var(--card-chip); border-color:transparent; color:var(--primary); }
+html.visual-novo #catRail .vit-risco{ background:var(--border); }
+html.visual-novo #catRail .cr-tit-gen{ border-top-color:var(--border); }
+html.visual-novo #catFita button{ background:var(--card-chip) !important; border-color:transparent !important;
+  color:var(--text); font-size:15px; font-weight:600; }
+html.visual-novo #catFita button.vit-corre{ color:var(--corre); }
+html.visual-novo #catFita button.active{ background:var(--cheio) !important; color:#fff; }
+
+/* ── cartões ── */
+html.visual-novo #cards > article{ background-color:var(--card-bg) !important; border-color:var(--border) !important;
+  border-radius:22px; box-shadow:none; }
+html.visual-novo.dark-mode #cards > article{ border-color:var(--fio) !important; }
+/* foto, etiquetas, nome, preço e botões são as mesmas cinco linhas para todos
+   os cards lado a lado: com ou sem etiqueta, tudo cai na mesma altura */
+html.visual-novo #cards[style*="grid-template-columns"]{ row-gap:0; }
+html.visual-novo #cards[style*="grid-template-columns"] > article:has(> .card-corpo){
+  display:grid; grid-template-rows:subgrid; grid-template-columns:minmax(0,1fr); grid-row:span 5; row-gap:0;
+  height:auto; margin-bottom:12px; }
+html.visual-novo #cards[style*="grid-template-columns"] > article > .card-corpo{
+  display:grid; grid-template-rows:subgrid; grid-template-columns:minmax(0,1fr); grid-row:2 / span 4; row-gap:0; padding:10px 12px 12px; }
+html.visual-novo #cards .card-corpo > .card-etis{ grid-row:1; margin:0 0 6px; align-content:flex-start; }
+html.visual-novo #cards .card-corpo > .line-clamp-2{ grid-row:2; }
+html.visual-novo #cards .card-corpo > .card-preco-linha{ grid-row:3; margin:4px 0 0; align-content:flex-start; }
+html.visual-novo #cards .card-corpo > :has(> .btnAdd){ grid-row:4; margin-top:9px; align-self:end; }
+/* Continuidade sai do card; o filtro da fila continua */
+html.visual-novo #cards .badge-cont{ display:none; }
+html.visual-novo #cards .card-etis:not(:has(> :not(.badge-cont))){ display:none; }
+html.visual-novo #cards > article :is(.badge-lanc,.badge-novacor,.badge-gtm,.badge-novo){ font-size:12px; font-weight:600;
+  letter-spacing:0; padding:2px 8px; line-height:1.25; white-space:nowrap; }
+html.visual-novo #cards .badge-novacor{ background:var(--suave); color:var(--suave-tinta) !important; border-color:transparent; }
+html.visual-novo.dark-mode #cards .badge-novacor{ background:var(--suave) !important; }
+html.visual-novo #cards .badge-lanc{ background:#D9F3E6; color:#046A4C !important; border-color:transparent; }
+html.visual-novo.dark-mode #cards .badge-lanc{ background:rgba(16,185,129,.24) !important; color:#A7F3D0 !important; }
+/* nome, preço e cor */
+html.visual-novo #cards > article .font-extrabold.line-clamp-2{ font-size:15px; font-weight:600; line-height:1.22;
+  -webkit-line-clamp:none; overflow-wrap:anywhere; }
+html.visual-novo #cards > article .card-preco-linha{ flex-wrap:wrap; align-items:center; gap:4px 8px; }
+html.visual-novo #cards > article .card-preco-valor{ font-size:18px; font-weight:700; letter-spacing:-.01em; line-height:26px; flex:0 0 auto; }
+html.visual-novo #cards > article :is(.cardchip,.cardchip-tam){ font-size:13px; font-weight:500; color:var(--muted); }
+html.visual-novo #cards > article .cardchip strong{ font-weight:600; }
+html.visual-novo #cards > article .cardchip .opacity-60{ opacity:1; }
+html.visual-novo #cards > article .cardchip{ background:var(--card-chip); border-color:transparent; }
+html.visual-novo #cards > article .cardchip-cor{ flex:0 1 auto; max-width:100%; background:none; }
+html.visual-novo #cards > article .card-color-chip{ font-size:12px; font-weight:600; padding:4px 9px; gap:5px; line-height:1.2;
+  background:var(--card-chip); border-color:transparent; border-radius:12px; color:var(--text); }
+html.visual-novo #cards > article .card-color-chip i{ font-size:11px; }
+html.visual-novo #cards > article .card-color-text{ white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+@media (max-width:640px){
+  html.visual-novo #cards > article .font-extrabold.line-clamp-2{ font-size:14px; }
+  html.visual-novo #cards > article .card-preco-valor{ font-size:16px; }
+  html.visual-novo #cards > article .card-color-chip i{ display:none; }
+  html.visual-novo #cards[style*="grid-template-columns"] > article > .card-corpo{ padding:9px 10px 10px; }
+  html.visual-novo #cards[style*="repeat(3"] .btnAdd{ font-size:12px; padding:0; }
+  html.visual-novo #cards[style*="repeat(3"] .btnAdd i{ display:none; }
+  html.visual-novo #cards[style*="repeat(3"] :has(> .btnAdd){ gap:6px; }
+}
+
+/* layouts em lista e de um por linha: o miúdo deles também sobe para 12px */
+html.visual-novo #cards > article :is([class*="text-[9"],[class*="text-[10"],[class*="text-[11"]):not(.btnAdd,.btnGradeCard,.line-clamp-2){ font-size:12px; }
+html.visual-novo #cards > article .opacity-60{ opacity:1; }
+
+/* ── a foto ── sem o filtro que a escurecia, e com a área do tom exato do
+   fundo da foto (posto pelo script, foto a foto; branco é o normal) */
+html.visual-novo.dark-mode img:not([src*="logo"]){ filter:none; }
+html.visual-novo #cards > article img{ background-color:var(--foto-fundo,#fff) !important; }
+html.visual-novo #cards > article :has(> .btnZoomCard){ background-color:#fff !important; }
+html.visual-novo #cards > article :has(> .btnZoomCard):has(> img[style*="none"])::before{
+  content:'Foto indisponível'; font-size:13px; font-weight:500; text-align:center; color:#525C7A; }
+/* o que mora sobre a foto é sempre claro, nos dois temas */
+html.visual-novo #cards > article :has(> .btnZoomCard) > :is(.btnZoomCard,.btnFichaCard,.btnMarcarCard,.absolute.pointer-events-none),
+html.visual-novo #cards .grid-img-wrap > .absolute > *{
+  background-color:#fff !important; border:1px solid #CBD3E8 !important; }
+html.visual-novo #cards .grid-img-wrap > .absolute i,
+html.visual-novo #cards > article :has(> .btnZoomCard) > .absolute i{ color:var(--foto-tinta) !important; }
+html.visual-novo #cards > article :has(> .btnZoomCard) > .absolute i.text-pink-500{ color:#BE185D !important; }
+html.visual-novo #cards > article .btnFichaCard{ color:var(--foto-tinta) !important; font-size:13px; font-weight:700; }
+html.visual-novo #cards > article .btnMarcarCard{ color:#525C7A; }
+html.visual-novo #cards > article .btnMarcarCard.on{ color:#D81B47; background-color:#FFF1F2 !important; border-color:#FDA4AF !important; }
+
+/* ── Adicionar e grade: suaves em repouso, cheios no toque ── */
+html.visual-novo #cards .btnAdd{ background-image:none !important; box-shadow:none !important; filter:none !important; opacity:1; font-weight:600; font-size:14px; }
+html.visual-novo #cards .btnGradeCard{ border:0 !important; }
+html.visual-novo :is(#cards .btnAdd:is(.is-idle,.is-loading), #cards .btnGradeCard, #btnLoadMore, #btnApplyFilters){
+  background:var(--suave) !important; color:var(--suave-tinta) !important; }
+html.visual-novo :is(#cards .btnAdd:is(.is-idle,.is-loading), #cards .btnGradeCard, #btnLoadMore, #btnApplyFilters) :is(span,i){ color:inherit !important; }
+@media (hover:hover){
+  html.visual-novo :is(#cards .btnAdd:is(.is-idle,.is-loading), #cards .btnGradeCard, #btnLoadMore, #btnApplyFilters):hover{ background:var(--suave-forte) !important; }
+}
+html.visual-novo :is(#cards .btnAdd.is-idle, #cards .btnGradeCard, #btnLoadMore, #btnApplyFilters):active{ background:var(--cheio) !important; color:#fff !important; }
+html.visual-novo #cards .btnAdd.is-added{ background:#15803D !important; color:#fff !important; }
+html.visual-novo #cards .btnAdd.is-pending{ background:#C2410C !important; color:#fff !important; }
+
+/* ── gaveta de Filtros ── */
+html.visual-novo.dark-mode #filtersDrawer{ background:#1C2746 !important; border-color:var(--fio) !important; }
+html.visual-novo #filtersDrawer .cat-chip, html.visual-novo #filtersDrawer .vit-chip,
+html.visual-novo #vitTierGrade button{ background:var(--card-chip) !important; border-color:transparent !important; font-weight:600; font-size:13px; }
+html.visual-novo #filtersDrawer :is(.cat-chip,.vit-chip,#vitTierGrade button).active{ background:var(--cheio) !important; box-shadow:none; color:#fff; }
+html.visual-novo #filtersDrawer :is(.cat-chip,.vit-chip).active :is(i,span){ color:#fff !important; }
+html.visual-novo #filtersDrawer .vit-corre:not(.active) :is(i,span){ color:var(--corre) !important; }
+html.visual-novo #filtersDrawer select{ background:transparent !important; }
+html.visual-novo #filtersDrawer select option{ background:var(--card-bg); color:var(--text); }
+html.visual-novo.dark-mode #filtersDrawer .bg-white{ background-color:var(--card-bg) !important; border-color:var(--fio) !important; }
+html.visual-novo #filtersDrawer #sliderPrice{ accent-color:var(--cheio) !important; }
+html.visual-novo .pref-switch{ background:#7C87A8; }
+html.visual-novo .pref-switch.on{ background:var(--cheio); }
+
+html.visual-novo #selBarra, html.visual-novo #selBarra :is(#selN,span){ font-size:12px; }
+html.visual-novo :is(#mpCountRascunhos,#mpCountFinalizados){ font-size:12px; }
+html.visual-novo .mp-aba-active :is(#mpCountRascunhos,#mpCountFinalizados){ background:rgba(0,0,0,.24) !important; color:#fff !important; }
+html.visual-novo.dark-mode #homeScreen .tier-toggle-btn{ background:var(--card-bg) !important; border-color:var(--border) !important; }
+
+/* ── sacola ── a faixa "Itens / Limpar sacola" era branca também no escuro,
+   com letra clara em cima; e o laranja do Rascunho não dava leitura */
+html.visual-novo #cartModal .cart-itens-topo{ background:var(--card-bg) !important; }
+html.visual-novo :is(#btnSalvarRascunho,#btnSaveRascunhoModal){ background:#B45309 !important; }
+html.visual-novo :is(#btnSalvarRascunho,#btnSaveRascunhoModal) :is(span,i){ color:#fff !important; }
+html.visual-novo.dark-mode #btnExportPdf .fa-file-pdf{ color:var(--muted) !important; }
+
+/* ── produto ampliado ── mesmas cores da casa, e a moldura no tom da foto */
+html.visual-novo #imageViewer{ --vw-pdv:var(--primary); --vw-suave:var(--muted); }
+html.visual-novo.dark-mode #imageViewer{ --vw-fundo:#1C2746; --vw-painel:#293960; --vw-painel-borda:var(--fio); --vw-borda:var(--fio); }
+html.visual-novo #imageViewer .viewer-thumb.active{ border-color:var(--cheio); box-shadow:0 0 0 2px var(--ring); }
+html.visual-novo #imageViewer .viewer-foto{ background:var(--foto-fundo,#fff); }
+
+/* ══ ETAPA 2: a barra de cima ════════════════════════════════════════════
+   Logo, busca, Sacola, Pedidos, Filtros, Mais e Portal. Quem monta é o bloco
+   barraNova(), no script: ele muda os botões de lugar, não faz cópias. */
+html.visual-novo #btnMais, html.visual-novo #maisMenu{ font-family:inherit; }
+html.visual-novo #miniCartFab{ display:none !important; }   /* a Sacola da barra já conta */
+html.visual-novo .actionbar-wrap{ overflow:visible; }
+html.visual-novo .actionbar-wrap::after{ display:none; }
+html.visual-novo #app > header > div > div{ gap:10px; }
+html.visual-novo #actionBar{ --act-h:44px; overflow:visible; margin:0; padding:0; gap:8px; }
+html.visual-novo #actionBar > *{ order:0; }
+html.visual-novo #btnGoHome{ width:44px; height:44px; }
+html.visual-novo #btnMais{ position:relative; color:var(--text); background:#fff; }
+html.visual-novo #btnMais[aria-expanded="true"]{ background:var(--suave) !important; }
+html.visual-novo #btnMais .mais-sinal{ position:absolute; top:-3px; right:-3px; width:13px; height:13px; border-radius:50%;
+  background:#DC2626; border:2px solid var(--barra); }
+html.visual-novo #btnMais .mais-sinal[hidden]{ display:none; }
+html.visual-novo #actionBar .mais-rot{ display:none; }
+html.visual-novo #searchWrap .busca-rot{ display:none; }
+
+@media (min-width:768px){
+  /* mesma sangria da coluna de categorias: a logo começa onde ela começa */
+  html.visual-novo #app{ --bar-sangra:0px; }
+  html.visual-novo #app > header > div > div{ margin-left:calc(-1 * var(--bar-sangra)); }
+  html.visual-novo #searchWrap, html.visual-novo #searchWrap.open{ flex:0 1 260px; width:auto; min-width:0; padding:0 6px; gap:2px; }
+  html.visual-novo #searchInput{ display:block !important; height:100%; font-size:15px; text-overflow:ellipsis; }
+  html.visual-novo #btnSearchClose{ display:none; }
+  html.visual-novo #searchWrap:focus-within{ border-color:var(--primary) !important; box-shadow:0 0 0 3px var(--ring); }
+  html.visual-novo #searchInput:focus-visible{ outline:none; box-shadow:none; }
+  html.visual-novo #actionBar > button{ padding-left:15px; padding-right:15px; flex:none; }
+  html.visual-novo #actionBar > button .action-btn-mobile-label{ display:none; }
+  html.visual-novo #btnPortal{ flex:none; margin-left:auto; padding-left:16px; padding-right:16px; }   /* a sobra fica antes dele */
+}
+@media (min-width:1024px){
+  html.visual-novo #searchWrap, html.visual-novo #searchWrap.open{ flex-basis:340px; }
+}
+@media (min-width:1280px), (min-width:1024px) and (pointer:coarse){
+  html.visual-novo #app{ --bar-sangra:clamp(0px, calc((100vw - 1320px) / 2 + 20px), 206px); }
+  html.visual-novo #app:has(#grid.trilha-fechada){ --bar-sangra:clamp(0px, calc((100vw - 1320px) / 2 + 20px), 54px); }
+}
+
+@media (max-width:767.98px){
+  html.visual-novo #app > header > div > div{ gap:5px; }
+  html.visual-novo #actionBar{ --act-h:46px; gap:5px; }
+  html.visual-novo #actionBar > :is(button,a,#searchWrap){ flex:1 1 0; min-width:44px; padding:0; border-radius:16px; }
+  html.visual-novo #actionBar > button{ position:relative; }
+  html.visual-novo #actionBar > button > [class~="sm:inline"]{ display:none; }
+  html.visual-novo #actionBar .action-btn-mobile-label, html.visual-novo #searchWrap:not(.open) .busca-rot{ display:block;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em; color:var(--text); }
+  html.visual-novo #actionBar .action-btn-wrap{ gap:3px; }
+  html.visual-novo #btnPortal{ flex-direction:column; gap:3px; font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em; }
+  /* o número mora no canto do botão, sem tomar largura */
+  html.visual-novo #actionBar > button > :is(#cartCountBadge,#filterActiveBadge){ position:absolute; top:-6px; right:-3px;
+    min-width:20px; padding:2px 5px; text-align:center; line-height:1.2; border:2px solid var(--barra); box-sizing:content-box; min-width:12px; }
+  /* a lupa: fechada é um botão como os outros; aberta, toma a barra toda */
+  html.visual-novo #searchWrap:not(.open) #btnSearchToggle{ width:100%; height:100%; border-radius:inherit; display:inline-flex;
+    flex-direction:column; align-items:center; justify-content:center; gap:3px; }
+  html.visual-novo #searchWrap:not(.open) :is(#searchInput,#btnSearchClear,#btnSearchClose){ display:none; }
+  html.visual-novo #searchWrap.com-texto:not(.open){ background:var(--cheio) !important; }
+  html.visual-novo #searchWrap.com-texto:not(.open) :is(i,.busca-rot){ color:#fff !important; }
+  html.visual-novo #actionBar:has(#searchWrap.open) > :not(#searchWrap){ display:none; }
+  html.visual-novo #app > header > div > div:has(#searchWrap.open) > :first-child{ display:none; }
+  html.visual-novo #searchWrap.open{ width:100%; gap:0; padding:0 2px; }
+  html.visual-novo #searchWrap.open :is(#btnSearchToggle,#btnSearchClear,#btnSearchClose){ width:44px; height:44px; flex:none; }
+  html.visual-novo #searchInput{ font-size:16px; min-width:0; height:100%; }   /* 16px: o iPhone não dá zoom */
+}
+
+/* ── menu Mais ── */
+#maisMenu, #maisFundo{ display:none; }
+/* o fundo segura o clique de fora: ele só fecha o menu, sem acionar o que está
+   embaixo. Invisível no computador e no tablet, escurecido no celular */
+html.visual-novo #maisFundo.aberto{ display:block; position:fixed; inset:0; z-index:59; }
+html.visual-novo #maisMenu.aberto{ display:block; position:fixed; z-index:60; min-width:240px; padding:8px; border-radius:18px;
+  background:var(--card-bg); border:1px solid var(--border); box-shadow:0 18px 40px -14px rgba(8,13,26,.38); }
+html.visual-novo.dark-mode #maisMenu.aberto{ background:#1C2746; box-shadow:0 18px 40px -14px rgba(0,0,0,.8); }
+html.visual-novo #maisMenu{ outline:none; }
+html.visual-novo #maisMenu > button{ width:100%; min-height:48px; height:auto; padding:0 14px; border:0; border-radius:12px;
+  background:transparent !important; flex-direction:row; justify-content:flex-start; align-items:center; gap:12px;
+  color:var(--text); font-size:15px; font-weight:600; text-align:left; }
+html.visual-novo #maisMenu > button:not(.hidden){ display:flex; }
+html.visual-novo #maisMenu > button[style*="display: none"], html.visual-novo #maisMenu > button[style*="display:none"]{ display:none; }
+html.visual-novo #maisMenu > button:is(:hover,:focus-visible){ background:var(--card-chip) !important; }
+html.visual-novo #maisMenu > button i{ width:22px; text-align:center; font-size:16px !important; }
+html.visual-novo #maisMenu > button :is(.action-btn-mobile-label,[class~="sm:inline"]){ display:none; }
+html.visual-novo #maisMenu .mais-rot{ flex:1; }
+html.visual-novo #maisMenu [id$="Badge"]{ font-size:12px; background:#DC2626; }
+@media (max-width:767.98px){
+  html.visual-novo #maisFundo.aberto{ display:block; position:fixed; inset:0; z-index:59; background:rgba(8,13,26,.5); }
+  html.visual-novo #maisMenu.aberto{ left:0 !important; right:0; top:auto !important; bottom:0; border-radius:22px 22px 0 0; border-width:1px 0 0;
+    padding:20px 12px calc(12px + env(safe-area-inset-bottom,0px)); max-height:80vh; overflow-y:auto; animation:maisSobe .2s ease-out; }
+  html.visual-novo #maisMenu.aberto::before{ content:''; position:absolute; top:9px; left:50%; width:38px; height:4px; margin-left:-19px;
+    border-radius:9px; background:var(--border); }
+  html.visual-novo #maisMenu > button{ min-height:54px; font-size:16px; }
+}
+@keyframes maisSobe{ from{ transform:translateY(40px); opacity:0; } }
+
+/* ── Limpar ao lado da contagem ── gruda na ponta da fila que rola: fica à
+   vista mesmo quando a etiqueta tocada está lá no fim */
+html.visual-novo #filtroChips > #btnClear{ display:none; }
+html.visual-novo #filtroChips > #btnClear.limpar-aceso{ display:inline-flex; order:0; flex:none; min-height:34px; padding:0 13px; gap:7px;
+  font-size:13px; font-weight:600; position:sticky; left:12px; right:12px; z-index:2; }
+html.visual-novo #filtroChips > #btnClear .action-btn-mobile-label{ display:none; }
+html.visual-novo #filtroChips > #btnClear [class~="sm:inline"]{ display:inline; }
+html.visual-novo #filtroChips:has(> #btnClear.limpar-aceso) > .selo-conta{ margin-right:0; }
+html.visual-novo:not(.buscando-tudo) #filtroChips > #btnClear.limpar-aceso{ margin-right:auto; }
+.vit-mais3{ display:none; }
+html.visual-novo.busca-mais-de-3 .vit-mais3{ display:inline; }
+
+/* ── a quantidade dá um destaque quando entra produto ── */
+html.visual-novo #cartCountBadge.pulou{ animation:sacolaPulo .55s ease-out; }
+@keyframes sacolaPulo{ 0%{ transform:scale(1); } 35%{ transform:scale(1.55); box-shadow:0 0 0 6px var(--ring); } 100%{ transform:scale(1); } }
+html.visual-novo #toast.no-alto{ top:var(--toast-topo,84px) !important; bottom:auto !important; }
+@media (prefers-reduced-motion:reduce){
+  html.visual-novo #cartCountBadge.pulou, html.visual-novo #maisMenu.aberto{ animation:none; }
+}
+
+/* ── letras das janelas: nada abaixo de 12px ── */
+html.visual-novo :is([id$="Modal"],#imageViewer,#fichaCardBg,.lkc-fundo,.lkc-conf)
+  :is([class*="text-[8"],[class*="text-[9"],[class*="text-[10"],[class*="text-[11"],
+      [style*="font-size:8"],[style*="font-size:9"],[style*="font-size:10"],[style*="font-size:11"]):not(i){ font-size:12px !important; }
+html.visual-novo #cartModal :is(#btnBulkGrade .bulk-sub,#btnBulkAccDate .bulk-sub,#btnBulkAccQty .bulk-sub,.cart-fab-total,.cgf-chip,.cgf-chip span,
+  .bulk-n,.cart-prazo-chip,.btn-open-grade,.grade-pending-badge),
+html.visual-novo #cartItems .cart-chips > *, html.visual-novo #cartItems .cart-chips > * span,
+html.visual-novo #cartItems :is(.cart-grade-rot,.cart-grade > div > span:first-child,.cart-caixas .text-xs,.cart-caixas .text-xs span),
+html.visual-novo #cartGradesSummaryToggle > span,
+html.visual-novo #cartSidebar :is(.text-xs,.mt-4.space-y-2,.mt-4.space-y-2 *),
+html.visual-novo .cart-hdr-tools .cgf-chip, html.visual-novo .cart-hdr-tools .cgf-chip span, html.visual-novo .cart-hdr-tools .bulk-n,
+html.visual-novo :is(.grade-chip-disp,.grade-cx .gt,.grade-dica,.grade-dica span,.grade-dica .tec),
+html.visual-novo :is(#pmThumbsWrap,#pmMetaCard) .text-xs, html.visual-novo :is(#pmCodeSeg,#pmStatusBadges > *,.pm-thumb-fallback){ font-size:12px !important; }
+html.visual-novo #imageViewer :is(.viewer-chip,.viewer-chip span,.viewer-codigo,.viewer-codigo *,.viewer-rotulo,.viewer-rotulo *,.viewer-indice,#viewerIndex,#viewerIndexMob,.vf-tit,.vf-lin,.vf-lin span,.vf-lin b,.vf-tec b,.vf-tec p),
+html.visual-novo #fichaCardBg :is(.vf-tit,.vf-lin,.vf-lin span,.vf-tec b,.vf-tec p){ font-size:12px; }
+html.visual-novo #meusPedidosModal :is(.mp-aba-count,.mp-tarja,.mp-marca,.mp-filter-label,.mp-periodo-pill,.mp-pedido-meta,.mp-pedido-itens-count,.mp-pedido-prod,.mp-pedido-prod-name,.mp-pedido-prod-meta,.mp-pedido-prod-qty,.mp-pedido-btn),
+html.visual-novo :is(.date-override-meta,.date-override-hint,.cli-opt-cod,.cli-opt-loc,.cli-sug-info,.cli-hint){ font-size:12px; }
+html.visual-novo :is(.ci-meta,.ci-btn,#catImgModal .ci-eyebrow,#catImgModal .ci-marca,#catImgModal .ci-secao span,#catImgModal .ci-previa-cab small,#catImgModal .ci-seg button,#catImgModal .ci-num,#catImgModal .ci-dica){ font-size:12px; }
+html.visual-novo .lkc-sit, html.visual-novo .lkc-resp-l small{ font-size:12px; }
+
+/* nomes inteiros: descem de linha em vez de acabar em reticências */
+html.visual-novo #cartItems .cart-nome, html.visual-novo .lkc-item-n b{ white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+html.visual-novo #cartItems .cart-chips{ gap:5px; }
+/* etiquetas lilás da sacola, com a cor da marca e legíveis no escuro */
+html.visual-novo #cartItems [style*="#EDE9FE"], html.visual-novo #cartItems [style*="#EDE9FE"] *{ color:var(--suave-tinta) !important; }
+html.visual-novo #cartItems [style*="#EDE9FE"]{ background:var(--suave) !important; border-color:transparent !important; }
+html.visual-novo #btnBulkAccDate .bulk-n{ background:#B45309 !important; color:#fff !important; }
+
+/* ── janela de Links no escuro ── era branca, com letra quase branca */
+html.visual-novo.dark-mode .lkc-caixa, html.visual-novo.dark-mode .lkc-conf-cx{ background:#1C2746; }
+html.visual-novo.dark-mode :is(.lkc-item,.lkc-bt:not(.forte,.zap,.perigo),.lkc-sug-it,.lkc-campo){ background:var(--card-bg); border-color:var(--border); color:var(--text); }
+html.visual-novo.dark-mode :is(.lkc-topo,.lkc-sec,.lkc-resp,.lkc-resp-l,.lkc-sug){ border-color:var(--border); }
+html.visual-novo.dark-mode :is(.lkc-url,.lkc-sit.agu){ background:var(--card-chip); color:var(--text) !important; }
+html.visual-novo.dark-mode :is(.lkc-item-n small,.lkc-resp-l small,.lkc-dica,.lkc-rot,.lkc-vazio,.lkc-sug-nada,.lkc-sug-it span,.lkc-lixo,.lkc-lixo i,.lkc-conf-cx p){ color:var(--muted) !important; }
+html.visual-novo.dark-mode .lkc-mini{ color:var(--primary) !important; }
+html.visual-novo.dark-mode :is(.lkc-sit.resp:not(.nova),.lkc-sacola){ background:rgba(16,185,129,.24); color:#A7F3D0 !important; }
+html.visual-novo.dark-mode .lkc-sit.exp{ background:rgba(248,113,113,.24); color:#FECACA !important; }
+html.visual-novo.dark-mode .lkc-sit.fim{ background:var(--suave); color:var(--suave-tinta) !important; }
+html.visual-novo.dark-mode .lkc-obs{ background:var(--card-chip); color:var(--text) !important; }
+html.visual-novo.dark-mode .lkc-resp-l em{ color:#A7F3D0 !important; }
+html.visual-novo .lkc-sit.nova{ background:#C81E1E; color:#fff !important; }
+html.visual-novo .lkc-bt.forte{ background:var(--cheio); color:#fff !important; }
+html.visual-novo .lkc-mini{ color:var(--primary); }
+html.visual-novo.dark-mode #prefModal [style*="#F8FAFC"]{ background:var(--card-chip) !important; }
+
+/* etiqueta "+ grade" da sacola: o mesmo laranja, com leitura */
+html.visual-novo .ruler-label-a, html.visual-novo .ruler-label-b, html.visual-novo .ruler-cf-frame i{ font-size:12px !important; color:#B93C0A !important; }
+html.visual-novo .ruler-cf-frame span > span{ color:inherit !important; }
+html.visual-novo.dark-mode .ruler-label-a, html.visual-novo.dark-mode .ruler-label-b, html.visual-novo.dark-mode .ruler-cf-frame i{ color:#FDBA74 !important; }
+
+/* ── rascunhos: letras que ficavam apagadas ── */
+html.visual-novo .mp-pedido-chev{ font-size:12px; }
+html.visual-novo #meusPedidosModal .mp-pedido-item .mp-pedido-prod-qty:has(> [style*="#d97706"]){ background:#FEF3C7 !important; }
+html.visual-novo .mp-pedido-prod-qty > [style*="#d97706"]{ color:#92400E !important; font-size:12px !important; }
+html.visual-novo .mp-pedido-itens-count > [style*="#d97706"]{ color:#92400E !important; }
+html.visual-novo.dark-mode .mp-pedido-itens-count > [style*="#d97706"]{ color:#FCD34D !important; }
+html.visual-novo .mp-pedido-btn[onclick^="mpFinalizar"]{ background:#15803D !important; border-color:#15803D !important; }
+html.visual-novo.dark-mode .mp-pedido-btn[onclick^="mpExcluir"]{ color:#FCA5A5 !important; }
+/* avisos da grade em lote: "(adicione pares)" e "(defina a data)" */
+html.visual-novo #gradeModal strong:is([style*="#DC2626"],[style*="#dc2626"],[style*="220, 38, 38"],.text-red-600){ color:#B91C1C !important; }
+html.visual-novo.dark-mode #gradeModal strong:is([style*="#DC2626"],[style*="#dc2626"],[style*="220, 38, 38"],.text-red-600){ color:#FCA5A5 !important; }
 </style>
 </head>
 
@@ -3496,6 +4031,10 @@ html.dark-mode #homeScreen{ background:transparent; }
               <i id="icoDark" class="fa-solid fa-moon text-oly-blue" style="font-size:13px"></i>
               <span class="action-btn-mobile-label">Tema</span>
             </button>
+            <!-- Configurações: morava na tela inicial (CMS e DEV) -->
+            <button id="btnCfgVitrine" class="so-vitrine-direta hidden focus-ring inline-flex items-center justify-center gap-2 rounded-full border border-oly-border bg-white px-2.5 py-2 sm:w-10 sm:px-0 text-sm font-semibold hover:bg-oly-bg shrink-0" title="Configurações" aria-label="Configurações">
+              <span class="action-btn-wrap"><i class="fa-solid fa-gear text-oly-blue"></i><span class="action-btn-mobile-label">Ajustes</span></span>
+            </button>
             <!-- A mesma pílula branca das outras telas, para o vendedor
                  reconhecer a saída sem procurar. -->
             <a id="btnPortal" class="portal-btn" href="https://cms-representacoes.github.io/apps-oly/" title="Voltar ao Portal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>Portal</span></a>
@@ -3503,6 +4042,16 @@ html.dark-mode #homeScreen{ background:transparent; }
           </div><!-- /actionbar-wrap -->
         </div>
       </div>
+      <!-- Categorias no celular: uma fileira que rola para o lado -->
+      <nav id="catFita" class="so-vitrine-direta" aria-label="Categorias">
+        <button type="button" data-vcat="FTW">Tênis</button>
+        <button type="button" data-vcat="CHI">Chinelos</button>
+        <button type="button" data-vcat="V&amp;A">Vestuário</button>
+        <button type="button" data-vcat="ACC">Acessórios</button>
+        <button type="button" data-vcat="MEIA">Meias</button>
+        <button type="button" data-vcat="CORRE-FTW" class="vit-corre">Corre</button>
+        <button type="button" data-vcat="CORRE-VA" class="vit-corre">Roupa do Corre</button>
+      </nav>
     </header>
 
     <!-- Filters Drawer (left) -->
@@ -3541,6 +4090,12 @@ html.dark-mode #homeScreen{ background:transparent; }
               <button class="cat-chip focus-ring flex flex-col items-center gap-1 rounded-2xl border border-oly-border bg-white px-3 py-2 text-xs font-bold hover:bg-oly-bg" data-cat="MEIA">
                 <i class="fa-solid fa-socks text-oly-blue" style="font-size:15px"></i><span>Meias</span>
               </button>
+              <button class="so-vitrine-direta vit-corre vit-chip focus-ring flex flex-col items-center gap-1 rounded-2xl border border-oly-border bg-white px-3 py-2 text-xs font-bold hover:bg-oly-bg" data-vcat="CORRE-FTW">
+                <i class="fa-solid fa-person-running" style="font-size:15px"></i><span>Corre</span>
+              </button>
+              <button class="so-vitrine-direta vit-corre vit-chip focus-ring flex flex-col items-center gap-1 rounded-2xl border border-oly-border bg-white px-3 py-2 text-xs font-bold hover:bg-oly-bg" data-vcat="CORRE-VA">
+                <i class="fa-solid fa-shirt" style="font-size:15px"></i><span>Roupa do Corre</span>
+              </button>
             </div>
             <select id="filterCategory" class="hidden">
               <option value="">Categoria: Todas</option>
@@ -3564,6 +4119,19 @@ html.dark-mode #homeScreen{ background:transparent; }
               <select id="filterGender" class="focus-ring bg-transparent text-sm font-semibold w-full">
                 <option value="">Gênero: Todos</option>
               </select>
+            </div>
+          </div>
+
+          <div id="vitTier" class="so-vitrine-direta" hidden>
+            <div class="text-xs font-bold text-oly-muted" id="vitTierTit">Classificação</div>
+            <div id="vitTierGrade" role="group" aria-labelledby="vitTierTit">
+              <button type="button" class="focus-ring" data-vtier="" title="Sem filtrar por classificação">Todos</button>
+              <button type="button" class="focus-ring" data-vtier="sg1" title="Sporting Goods · Tier 1">SG 1</button>
+              <button type="button" class="focus-ring" data-vtier="sg2" title="Sporting Goods · Tier 2">SG 2</button>
+              <button type="button" class="focus-ring" data-vtier="sg3" title="Sporting Goods · Tier 3">SG 3</button>
+              <button type="button" class="focus-ring" data-vtier="ftw1" title="Family FTW · Tier 1">FF 1</button>
+              <button type="button" class="focus-ring" data-vtier="ftw2" title="Family FTW · Tier 2">FF 2</button>
+              <button type="button" class="focus-ring" data-vtier="ftw3" title="Family FTW · Tier 3">FF 3</button>
             </div>
           </div>
 
@@ -3606,6 +4174,15 @@ html.dark-mode #homeScreen{ background:transparent; }
                 <span class="toggle-thumb absolute left-1 top-1 h-4 w-4 rounded-full bg-oly-blue"></span>
               </span>
             </span>
+          </button>
+
+          <!-- A mesma preferência do modal "Minhas preferências" -->
+          <button id="vitPrecos" type="button" role="switch" aria-checked="false" class="so-vitrine-direta focus-ring w-full inline-flex items-center justify-between gap-3 rounded-2xl border border-oly-border bg-oly-bg px-4 py-3 text-sm font-extrabold hover:bg-oly-bg/80">
+            <span class="inline-flex items-center gap-2">
+              <i class="fa-solid fa-dollar-sign text-oly-blue"></i>
+              <span>Exibir preços</span>
+            </span>
+            <span class="pref-switch" aria-hidden="true"></span>
           </button>
 
           <div class="grid grid-cols-2 gap-2 pt-1">
@@ -3673,6 +4250,7 @@ html.dark-mode #homeScreen{ background:transparent; }
         </div>
       </section>
 
+      <div class="vit-aviso vit-aviso-cel"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>Buscando em todo o catálogo</div>
       <section id="grid" class="hidden mt-4">
         <div class="filtro-chips" id="filtroChips">
           <span class="selo-col-wrap">
@@ -3688,6 +4266,7 @@ html.dark-mode #homeScreen{ background:transparent; }
             </div>
           </span>
           <span class="selo-conta" id="productCounter"></span>
+          <span class="vit-aviso vit-aviso-chips"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>Buscando em todo o catálogo</span>
           <button type="button" class="chip-f chip-f-novacor focus-ring" data-chip="novaCor"
                   aria-pressed="false">Nova cor <span class="chip-f-n" data-n></span></button>
           <button type="button" class="chip-f chip-f-lanc focus-ring" data-chip="lancamento"
@@ -3740,6 +4319,17 @@ html.dark-mode #homeScreen{ background:transparent; }
               <span class="cr-ico"><i class="fa-solid fa-socks" aria-hidden="true"></i></span>
               <span class="cr-nome" aria-hidden="true">Meias</span>
               <span class="cr-curto" aria-hidden="true">Meias</span>
+            </button>
+            <div class="so-vitrine-direta vit-risco vit-corre" role="separator"></div>
+            <button type="button" class="so-vitrine-direta cr-btn cr-cat vit-corre focus-ring" data-vcat="CORRE-FTW" aria-label="Corre" title="A linha Corre, só os tênis">
+              <span class="cr-ico"><i class="fa-solid fa-person-running" aria-hidden="true"></i></span>
+              <span class="cr-nome" aria-hidden="true">Corre</span>
+              <span class="cr-curto" aria-hidden="true">Corre</span>
+            </button>
+            <button type="button" class="so-vitrine-direta cr-btn cr-cat vit-corre focus-ring" data-vcat="CORRE-VA" aria-label="Roupa do Corre" title="Confecção e acessórios da linha Corre">
+              <span class="cr-ico"><i class="fa-solid fa-shirt" aria-hidden="true"></i></span>
+              <span class="cr-nome" aria-hidden="true">Roupa do Corre</span>
+              <span class="cr-curto" aria-hidden="true">Roupa Corre</span>
             </button>
           </div>
           <div class="cr-tit cr-tit-gen">Gênero</div>
@@ -4801,6 +5391,7 @@ const DATA_CONFIG = { xlsxPath: MARCA_ATUAL.xlsx, imagesBasePath: "./imagens_oly
     document.querySelectorAll('.home-cat-card[data-cat^="CORRE"]').forEach(function(c){
       c.hidden = true;
     });
+    document.querySelectorAll('.vit-corre').forEach(function(c){ c.remove(); });
   }
 
   // Botão de troca de marca: mostra a logo + nome da OUTRA marca
@@ -5610,6 +6201,11 @@ function openSearch(){
   $("searchWrap").classList.add("open");
   $("searchInput").classList.remove("hidden");
   $("btnSearchClose").classList.remove("hidden");
+  if(VISUAL_NOVO){
+    $("btnSearchClear")?.classList.toggle("hidden", !$("searchInput").value);
+    $("searchInput").focus();   // já no toque: depois dele o iPhone não abre o teclado
+    return;
+  }
   setTimeout(()=> $("searchInput").focus(), 50);
 }
 function closeSearch({ silent=false } = {}){
@@ -5627,7 +6223,9 @@ $("btnSearchToggle").addEventListener("click", ()=>{
   if($("searchWrap").classList.contains("open")) $("searchInput").focus();
   else openSearch();
 });
-$("btnSearchClose").addEventListener("click", ()=> closeSearch());
+/* No visual novo, fechar só recolhe o campo e devolve os botões; o que foi
+   digitado continua valendo (a lupa fica acesa). Quem apaga é o X ou o Limpar. */
+$("btnSearchClose").addEventListener("click", ()=> closeSearch({ silent:VISUAL_NOVO }));
 $("searchInput").addEventListener("input", (e)=>{
   state.filters.q = e.target.value.trim();
   // Mostra/oculta o botão X conforme tem texto
@@ -5648,6 +6246,15 @@ $("searchInput").addEventListener("keydown", (e)=>{
   if(e.key === "Escape" || e.key === "Esc"){
     e.preventDefault();
     const input = e.target;
+    if(VISUAL_NOVO){
+      // Esc tira o último termo; no campo vazio, recolhe a busca (ou sai dela)
+      if(!input.value){ closeSearch({ silent:true }); input.blur(); return; }
+      const partes = input.value.split(",").filter(x => x.trim());
+      partes.pop();
+      input.value = partes.join(",").trim();
+      input.dispatchEvent(new Event("input", { bubbles:true }));
+      return;
+    }
     if(input.value){
       input.value = "";
       state.filters.q = "";
@@ -6434,6 +7041,19 @@ function ehDaCorre(p){
   return RE_CORRE.test(String(p?.produto || ""));
 }
 
+function buscandoEmTudo(f){
+  return VITRINE_DIRETA && termosDaBusca(f.q).length > 0;
+}
+
+/* No visual novo a busca aceita até 3 termos separados por vírgula, como no
+   Showroom: entra o produto que tiver qualquer um deles, uma vez só. */
+function termosDaBusca(txt, todos){
+  const q = normalizeName(txt);
+  if(!VISUAL_NOVO) return q ? [q] : [];
+  const t = q.split(",").map(x => x.trim()).filter(Boolean);
+  return todos ? t : t.slice(0, 3);
+}
+
 /* A peneira que NÃO depende dos chips: categoria, linha, segmento, gênero,
    coleção, tier, preço, busca e favoritos. Virou função em 21/11/2026
    porque a lista e a conta dos chips tinham cada uma a sua cópia - e a dos
@@ -6445,13 +7065,18 @@ function _peneiraSemChips(lista, f){
   let l = lista;
   if(state.viewMode === "favs")
     l = l.filter(p => state.favorites && state.favorites.has(cartKeyFor(p)));
-  if(f.category) l = l.filter(p => p.categoria === f.category);
+  /* Na vitrine direta, texto na busca procura na coleção inteira: categoria e
+     linha ficam guardadas e voltam a valer quando o texto é apagado. */
+  const tudo = buscandoEmTudo(f);
+  if(tudo){ /* sem recorte de categoria nem de linha */ }
+  else if(f.category) l = l.filter(p => p.categoria === f.category);
   else if(f.categoriaEm && f.categoriaEm.length)
     l = l.filter(p => f.categoriaEm.includes(p.categoria));
   /* A linha CORRE tem cards próprios: o de tênis e o de roupa. Nos cards das
      outras categorias ela sai de cena, porque é produto segmentado e misturar
      atrapalha quem está montando a oferta. "Ver todos" continua trazendo tudo. */
-  if(f.linha === "corre")     l = l.filter(p => ehDaCorre(p));
+  if(tudo){ /* idem */ }
+  else if(f.linha === "corre") l = l.filter(p => ehDaCorre(p));
   else if(f.linha === "sem")  l = l.filter(p => !ehDaCorre(p));
   if(f.segment){
     const alvo = chaveSegmento(f.segment);
@@ -6462,9 +7087,11 @@ function _peneiraSemChips(lista, f){
   if(f.tier) l = l.filter(p => p[f.tier] === true);
   if(f.priceMax !== Infinity)
     l = l.filter(p => costFromPrice(toNumberBR(p.precoRaw)) <= f.priceMax);
-  const q = normalizeName(f.q);
-  if(q) l = l.filter(p => normalizeName(
-    [p.produto, p.codigo, p.cor, p.corCodigo, p.genero, p.segmento, p.categoria].join(" ")).includes(q));
+  const termos = termosDaBusca(f.q);
+  if(termos.length) l = l.filter(p => {
+    const texto = normalizeName([p.produto, p.codigo, p.cor, p.corCodigo, p.genero, p.segmento, p.categoria].join(" "));
+    return termos.some(q => texto.includes(q));
+  });
   return l;
 }
 
@@ -6531,7 +7158,7 @@ function pintarChipsFiltro(){
        Calçados, Acessórios ou Vestuário veio buscar o resto do catálogo —
        a linha tem os dois cards próprios na entrada —, e ali o chip só
        repetia um caminho que já existe. */
-    const soNaLinha = k === "corre" && state.filters.category && state.filters.linha !== "corre";
+    const soNaLinha = k === "corre" && !buscandoEmTudo(state.filters) && state.filters.category && state.filters.linha !== "corre";
     btn.hidden = soNaLinha || (!quanto[k] && !ligado);
   });
   // a fila some só quando não há chip nem coleção a mostrar
@@ -8762,7 +9389,7 @@ function _renderCartGradesSummary(){
         <div class="flex flex-wrap gap-1">${pillsHtml}</div>
         <div class="mt-2 flex items-baseline justify-between gap-2">
           <span class="text-[10.5px] font-bold text-oly-muted">${pct(g.itens)}</span>
-          <span class="text-[12px] font-extrabold text-oly-blue">${g.totalPares} pares</span>
+          <span class="text-[12px] font-extrabold text-oly-blue">${g.totalPares} ${rotPares(g.totalPares)}</span>
         </div>
       </div>`;
   }).join("");
@@ -8771,7 +9398,7 @@ function _renderCartGradesSummary(){
     extra = `
       <div class="rounded-xl border border-oly-border bg-oly-bg p-2.5 flex items-center justify-between">
         <span class="text-[12px] font-bold text-oly-muted">Sem grade <span class="text-[10.5px] font-bold ml-1">· ${pct(semGradeItens)}</span></span>
-        <span class="text-[12px] font-extrabold text-oly-blue">${semGradeTotalPares} pares</span>
+        <span class="text-[12px] font-extrabold text-oly-blue">${semGradeTotalPares} ${rotPares(semGradeTotalPares)}</span>
       </div>`;
   }
   listEl.innerHTML = blocks + extra;
@@ -8801,6 +9428,9 @@ document.addEventListener("click", (e) => {
   if(e.target.closest("#btnFinalizarBarra")) $("btnExportXlsx")?.click();
 });
 
+/* "1 par", e não "1 pares": só o texto da tela, e só no visual novo */
+function rotPares(n){ return VISUAL_NOVO && Number(n) === 1 ? "par" : "pares"; }
+
 function renderCartUI(){
   syncCardAddStatusFromCart();
   const { items, cartSize, by, totalCost, totalValue } = cartTotals();
@@ -8808,7 +9438,10 @@ function renderCartUI(){
   // ✅ Atualiza resumo (se existir)
   if($("cartTotalQty")) $("cartTotalQty").textContent = String(items);
   // a barra do rodapé (celular e tablet) repete o total e o botão principal
-  if($("cartBarraPares")) $("cartBarraPares").textContent = String(items);
+  if($("cartBarraPares")){
+    $("cartBarraPares").textContent = String(items);
+    $("cartBarraPares").nextSibling.nodeValue = " " + rotPares(items);
+  }
   if($("cartBarraFim")) $("cartBarraFim").classList.toggle("hidden", cartSize === 0);
   document.dispatchEvent(new CustomEvent("cart:total-changed"));
   if($("cartTotalValue")) $("cartTotalValue").textContent = moneyBR(totalValue);
@@ -9131,7 +9764,7 @@ function renderCartUI(){
                   <i class="fa-solid fa-plus text-oly-blue" style="font-size:12px"></i>
                 </button>
               </div>
-              <div class="text-xs font-bold text-oly-muted"><span class="font-extrabold text-oly-blue">${getItemTotalQty(it)}</span> pares no total</div>
+              <div class="text-xs font-bold text-oly-muted"><span class="font-extrabold text-oly-blue">${getItemTotalQty(it)}</span> ${rotPares(getItemTotalQty(it))} no total</div>
             </div>
           </div>` : needsGrade ? `
           <div class="cart-caixas mt-2 flex items-center gap-1.5">
@@ -12372,7 +13005,7 @@ function aplicarGradeGtm(idx){
   pintarGradesGtm(gradeState.item);
   if(typeof toast === "function"){
     toast(aplicados === g.pares
-      ? `Grade do GTM aplicada — ${aplicados} pares ✅`
+      ? `Grade do GTM aplicada — ${aplicados} ${rotPares(aplicados)} ✅`
       : `Grade aplicada com ${aplicados} de ${g.pares} pares — os outros tamanhos não existem neste produto ⚠️`);
   }
 }
@@ -12468,9 +13101,9 @@ function openGradeModal(item, opts={}){
     const isEditing = !!opts.cartKey;
     if(wrap && lg && lg.grade && !isEditing){
       const resumo = Object.entries(lg.grade).map(([t,q])=>`${t}×${q}`).join(" ");
-      if(hint) hint.textContent = `${resumo} · ${lg.totalQty} pares`;
+      if(hint) hint.textContent = `${resumo} · ${lg.totalQty} ${rotPares(lg.totalQty)}`;
       if(btn){
-        btn.setAttribute("title", `Repetir: ${resumo} (${lg.totalQty} pares)`);
+        btn.setAttribute("title", `Repetir: ${resumo} (${lg.totalQty} ${rotPares(lg.totalQty)})`);
         btn.classList.add("repeat-pulse");
       }
       wrap.classList.remove("hidden");
@@ -13427,9 +14060,9 @@ $("btnRepeatGrade")?.addEventListener("click", ()=>{
   if(aplicados === 0){
     toast("Nenhum tamanho desta grade existe neste produto ⚠️");
   } else if(incompat.length){
-    toast(`Aplicada (${totalQtyAplic} pares) — ${incompat.length} tam. incompat. (${incompat.join(", ")}) ⚠️`);
+    toast(`Aplicada (${totalQtyAplic} ${rotPares(totalQtyAplic)}) — ${incompat.length} tam. incompat. (${incompat.join(", ")}) ⚠️`);
   } else {
-    toast(`Grade aplicada — ${totalQtyAplic} pares ✅`);
+    toast(`Grade aplicada — ${totalQtyAplic} ${rotPares(totalQtyAplic)} ✅`);
   }
 });
 
@@ -13752,6 +14385,32 @@ function updateSliderLabel(){
 // ══════════════════════════════════════════════════
 // HOME SCREEN — Seleção de categoria
 // ══════════════════════════════════════════════════
+/* Os dois cards da linha CORRE não são categorias da planilha: são recortes
+   dela. O resto das categorias entra sem a CORRE. */
+const RECORTE_CORRE = {
+  "CORRE-FTW": { category:"FTW", categoriaEm:null,          linha:"corre" },
+  "CORRE-VA":  { category:"",    categoriaEm:["V&A","ACC"], linha:"corre" },
+};
+/* Vitrine direta: a categoria escolhida é UMA palavra ("" = Todas), e coluna,
+   fileira e gaveta leem todas dela. */
+function chaveDaCategoria(){
+  const f = state.filters;
+  if(f.linha === "corre") return f.category === "FTW" ? "CORRE-FTW" : "CORRE-VA";
+  return f.category || "";
+}
+function definirCategoria(chave){
+  // a Under Armour não tem a linha CORRE: cai na categoria equivalente
+  if(MARCA_ATUAL.id === "ua" && RECORTE_CORRE[chave]) chave = chave === "CORRE-FTW" ? "FTW" : "V&A";
+  const r = RECORTE_CORRE[chave];
+  state.filters.category    = r ? r.category    : (chave || "");
+  state.filters.categoriaEm = r ? r.categoriaEm : null;
+  state.filters.linha       = r ? r.linha       : (chave ? "sem" : "");
+}
+// O número do botão Filtros na vitrine direta: só o que se desfaz na gaveta
+function contarFiltrosDeVerdade(f){
+  return (f.segment?1:0) + (f.gender?1:0) + (f.tier?1:0) + (f.priceMax !== Infinity?1:0);
+}
+
 (function initHomeScreen(){
   const homeScreen = document.getElementById("homeScreen");
   const appDiv     = document.getElementById("app");
@@ -13770,13 +14429,7 @@ function updateSliderLabel(){
 
     // Aguarda catálogo estar no DOM e aplica filtro
     if(cat){
-      // Os dois cards da linha CORRE não são categorias da planilha: são
-      // recortes dela. O resto dos cards entra sem a CORRE.
-      const RECORTE = {
-        "CORRE-FTW": { category:"FTW", categoriaEm:null,          linha:"corre" },
-        "CORRE-VA":  { category:"",    categoriaEm:["V&A","ACC"], linha:"corre" },
-      };
-      const r = RECORTE[cat];
+      const r = RECORTE_CORRE[cat];
       state.filters.category    = r ? r.category    : cat;
       state.filters.categoriaEm = r ? r.categoriaEm : null;
       state.filters.linha       = r ? r.linha       : "sem";
@@ -13854,6 +14507,7 @@ function updateSliderLabel(){
     if(f.gender)    count++;
     if(f.q)         count++;
     if(f.priceMax !== Infinity) count++;
+    if(VITRINE_DIRETA) count = contarFiltrosDeVerdade(f);
     badge.textContent = String(count);
     badge.classList.toggle("hidden", count === 0);
   }
@@ -13966,7 +14620,7 @@ function injectHomeCategoryImages(){
       _applyCategory(cat);
     }
     _updateFilterBadge();
-    if(typeof injectHomeCategoryImages === "function") injectHomeCategoryImages();
+    if(!VITRINE_DIRETA && typeof injectHomeCategoryImages === "function") injectHomeCategoryImages();
     // as fichas entram em paralelo: o catálogo não espera por elas
     if(typeof carregarFichas === "function") carregarFichas();
     if(typeof carregarCircular === "function") carregarCircular();
@@ -14030,8 +14684,17 @@ function injectHomeCategoryImages(){
     if(appDiv)    { appDiv.style.display="";        appDiv.classList.remove("hidden"); }
     if(btnBack)   { btnBack.style.display="inline-flex"; btnBack.classList.remove("hidden"); }
   }
+  if(VITRINE_DIRETA){
+    /* Abre em Tênis; voltando de uma troca de marca, na categoria em que
+       estava. Vale antes do loadCatalog, então a lista já nasce certa. */
+    var _abrir = null;
+    try{ _abrir = sessionStorage.getItem("cat_voltaVitrine"); sessionStorage.removeItem("cat_voltaVitrine"); }catch(_){}
+    definirCategoria(_abrir === null ? "FTW" : _abrir);
+    _mostrarVitrine();
+    document.documentElement.classList.remove("volta-vitrine");
+  }
   try{
-    var _volta = sessionStorage.getItem("cat_voltaVitrine");
+    var _volta = VITRINE_DIRETA ? null : sessionStorage.getItem("cat_voltaVitrine");
     if(_volta !== null){
       sessionStorage.removeItem("cat_voltaVitrine");
       // A lista da outra marca pode ficar pronta antes ou depois daqui: a
@@ -14087,6 +14750,7 @@ function injectHomeCategoryImages(){
     if(!badge) return;
     var f = state.filters;
     var n = (f.category?1:0)+(f.segment?1:0)+(f.gender?1:0)+(f.q?1:0)+(f.priceMax!==Infinity?1:0);
+    if(VITRINE_DIRETA) n = contarFiltrosDeVerdade(f);
     badge.textContent = String(n);
     badge.classList.toggle("hidden", n===0);
   }
@@ -14172,6 +14836,7 @@ function ehSessaoCMS(){
 function mostrarEngrenagemCMS(){
   const b = $("btnCatImagesConfig");
   if(b) b.classList.toggle("hidden", !ehSessaoCMS());
+  $("btnCfgVitrine")?.classList.toggle("hidden", !(VITRINE_DIRETA && ehSessaoCMS()));
 }
 document.addEventListener("DOMContentLoaded", mostrarEngrenagemCMS);
 
@@ -14693,7 +15358,7 @@ async function uploadImagemCategoria(catId, file){
 // Event delegation (modal pode não estar no DOM ainda quando JS carrega)
 document.addEventListener("click", (e) => {
   // Engrenagem
-  if(e.target.closest("#btnCatImagesConfig")){ if(ehSessaoCMS()) abrirMenuConfiguracoes(); return; }
+  if(e.target.closest("#btnCatImagesConfig") || e.target.closest("#btnCfgVitrine")){ if(ehSessaoCMS()) abrirMenuConfiguracoes(); return; }
   // Modal categorias
   if(e.target.closest("#btnCloseCatImg")){ fecharModalImagensCategorias(); return; }
   if(e.target.id === "catImgBackdrop"){ fecharModalImagensCategorias(); return; }
@@ -17036,6 +17701,12 @@ function syncPrefUI(){
     sw.classList.toggle("on", prefs.showPrices);
     sw.setAttribute("aria-checked", String(prefs.showPrices));
   }
+  // a mesma chave, na gaveta de filtros da vitrine direta
+  const sw2 = $("vitPrecos");
+  if(sw2){
+    sw2.setAttribute("aria-checked", String(prefs.showPrices));
+    sw2.querySelector(".pref-switch").classList.toggle("on", prefs.showPrices);
+  }
   // Aplica/remove classe no body para CSS controlar visibilidade de preços
   document.body.classList.toggle("prefs-hide-prices", !prefs.showPrices);
 }
@@ -17070,10 +17741,14 @@ document.addEventListener("click", (e) => {
     try{
       var appEl = document.getElementById("app");
       var naVitrine = appEl && appEl.style.display !== "none" && !appEl.classList.contains("hidden");
-      if(naVitrine) sessionStorage.setItem("cat_voltaVitrine", state.filters.category || "");
+      if(naVitrine) sessionStorage.setItem("cat_voltaVitrine",
+        VITRINE_DIRETA ? chaveDaCategoria() : (state.filters.category || ""));
       else sessionStorage.removeItem("cat_voltaVitrine");
     }catch(_){}
-    window.location.href = window.location.pathname + "?marca=" + outraId;
+    window.location.href = window.location.pathname + "?marca=" + outraId
+      // o DEV comparando com a versão antiga continua nela
+      + (!VITRINE_DIRETA && /[?&]inicio=1(&|$)/.test(location.search) ? "&inicio=1" : "")
+      + (SESSAO_DEV && !VISUAL_NOVO ? "&visual=antigo" : "");
     return;
   }
   if(e.target.closest("#btnPreferences")){ openPrefsModal(); return; }
@@ -17801,6 +18476,268 @@ loadCatalog({ cacheBust:false });
   if(window.ResizeObserver) new ResizeObserver(medir).observe(topo || document.body);
 })();
 
+/* ══ Vitrine direta: categorias, classificação e preços ═══════════════
+   Só com a chave ligada (VITRINE_DIRETA, no topo do arquivo). Coluna,
+   fileira do celular e gaveta são pintadas daqui, depois de cada lista
+   refeita, a partir da mesma palavra - por isso nunca discordam. */
+(function vitrineDireta(){
+  if(!VITRINE_DIRETA) return;
+  var fita = document.getElementById('catFita');
+  var ultima = null;
+
+  function centralizar(b){
+    if(!b || !fita || !fita.clientWidth) return;
+    fita.scrollTo({ left: b.offsetLeft - fita.offsetLeft - (fita.clientWidth - b.offsetWidth) / 2,
+      behavior: ultima === null || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  }
+  function pintar(){
+    var f = state.filters, busca = buscandoEmTudo(f);
+    var chave = busca ? null : chaveDaCategoria();
+    document.documentElement.classList.toggle('buscando-tudo', busca);
+    document.querySelectorAll('.cat-chip, [data-vcat]').forEach(function(b){
+      var k = b.dataset.vcat !== undefined ? b.dataset.vcat : (b.dataset.cat || '');
+      var on = k === chave;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if(on && fita && b.parentNode === fita && chave !== ultima) centralizar(b);
+    });
+    ultima = chave;
+    var sel = document.getElementById('filterCategory');
+    if(sel) sel.value = f.category || '';
+    document.getElementById('vitTier').hidden = !colecaoTemTier(f.colecao);
+    document.querySelectorAll('[data-vtier]').forEach(function(b){
+      var on = b.dataset.vtier === (f.tier || '');
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  var _refazer = window.refreshView;
+  window.refreshView = function(){
+    var f = state.filters;
+    /* O chip CORRE some dentro das categorias sem a linha. Ligado e
+       escondido, ele zeraria a lista sem ninguém ver o motivo. */
+    if(f.corre && f.linha === 'sem' && !buscandoEmTudo(f)) f.corre = false;
+    var r = _refazer.apply(this, arguments);
+    pintar();
+    return r;
+  };
+
+  function abrirCategoria(chave){
+    if(state.filters.q || document.getElementById('searchInput').value){
+      state.filters.q = '';
+      document.getElementById('searchInput').value = '';
+      closeSearch({ silent:true });
+    }
+    definirCategoria(chave);
+    refreshView(true);
+    // lista nova começa do alto; nesta tela quem rola é o body
+    document.body.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
+
+  /* Na captura da janela, antes dos cliques antigos dos .cat-chip: eles
+     olham só a categoria, e Corre e Tênis têm a mesma. */
+  window.addEventListener('click', function(ev){
+    var b = ev.target.closest && ev.target.closest('.cat-chip, [data-vcat]');
+    if(!b) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    fecharColecaoPop();
+    abrirCategoria(b.dataset.vcat !== undefined ? b.dataset.vcat : (b.dataset.cat || ''));
+  }, true);
+
+  document.getElementById('vitTierGrade').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-vtier]');
+    if(!b) return;
+    state.filters.tier = b.dataset.vtier;
+    syncTierBar();
+    refreshView(true);
+  });
+  document.getElementById('vitPrecos').addEventListener('click', function(){ togglePref('showPrices'); });
+  window.addEventListener('resize', function(){
+    if(fita) centralizar(fita.querySelector('.active'));
+  });
+  pintar();
+})();
+
+/* ══ Visual novo: a barra de cima ══════════════════════════════════════
+   Muda os botões que já existem de lugar - nada é copiado, então cada um
+   continua fazendo exatamente o que fazia. Na barra ficam busca, Sacola,
+   Pedidos, Filtros, Mais e Portal; o resto mora no menu Mais, e o Limpar vai
+   para o lado da contagem de produtos. */
+(function barraNova(){
+  if(!VISUAL_NOVO) return;
+  var $i = function(id){ return document.getElementById(id); };
+  var barra = $i('actionBar'), pedidos = $i('btnMeusPedidos'), campo = $i('searchInput'), caixa = $i('searchWrap');
+
+  /* ── montagem ── */
+  var mais = document.createElement('button');
+  mais.id = 'btnMais'; mais.type = 'button'; mais.title = 'Mais opções';
+  mais.className = 'focus-ring inline-flex items-center justify-center gap-2 rounded-full border border-oly-border text-sm font-semibold';
+  mais.setAttribute('aria-haspopup', 'menu'); mais.setAttribute('aria-expanded', 'false'); mais.setAttribute('aria-controls', 'maisMenu');
+  mais.innerHTML = '<span class="action-btn-wrap"><i class="fa-solid fa-ellipsis text-oly-blue" aria-hidden="true"></i>' +
+    '<span class="action-btn-mobile-label">Mais</span></span><span class="hidden sm:inline">Mais</span><span class="mais-sinal" hidden></span>';
+  var menu = document.createElement('div');
+  menu.id = 'maisMenu'; menu.tabIndex = -1; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Mais opções');
+  var fundo = document.createElement('div');
+  fundo.id = 'maisFundo';
+  document.body.append(fundo, menu);
+
+  function item(id, nome){
+    var b = $i(id); if(!b) return null;
+    var r = document.createElement('span'); r.className = 'mais-rot'; r.textContent = nome;
+    var n = b.querySelector('[id$="Badge"]');
+    b.insertBefore(r, n);
+    b.setAttribute('role', 'menuitem');
+    menu.append(b);
+    return r;
+  }
+  item('btnMeusPedidos', 'Pedidos'); item('btnLinks', 'Links'); item('btnRefresh', 'Atualizar');
+  var rotTema = item('btnDark', 'Tema'); item('btnCfgVitrine', 'Configurações');
+  item('btnBackToHome', 'Início');            // só existe com ?inicio=1
+  // a ordem do teclado é a mesma dos olhos
+  barra.append(caixa, $i('btnOpenCart'), $i('btnOpenDrawerFilters'), mais, $i('btnPortal'));
+
+  var cabePedidos = matchMedia('(min-width:940px)');
+  function porPedidos(){
+    if(cabePedidos.matches){ pedidos.removeAttribute('role'); barra.insertBefore(pedidos, $i('btnOpenDrawerFilters')); }
+    else{ pedidos.setAttribute('role', 'menuitem'); menu.prepend(pedidos); }
+  }
+  porPedidos();
+  cabePedidos.addEventListener('change', function(){ fechar(); porPedidos(); });
+
+  /* ── abrir e fechar ── */
+  var aberto = false;
+  function itens(){ return [].filter.call(menu.children, function(b){ return b.offsetWidth && !b.disabled; }); }
+  function abrir(teclado){
+    rotTema.textContent = document.documentElement.classList.contains('dark-mode') ? 'Tema claro' : 'Tema escuro';
+    aberto = true;
+    menu.classList.add('aberto'); fundo.classList.add('aberto');
+    mais.setAttribute('aria-expanded', 'true');
+    var r = mais.getBoundingClientRect();
+    menu.style.top = Math.round(r.bottom + 8) + 'px';
+    menu.style.left = Math.round(Math.max(10, Math.min(r.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 10))) + 'px';
+    // pelo teclado, já no primeiro item; pelo toque, sem marcar nenhum
+    (teclado && itens()[0] || menu).focus({ preventScroll:true });
+  }
+  function fechar(){
+    if(!aberto) return;
+    aberto = false;
+    menu.classList.remove('aberto'); fundo.classList.remove('aberto');
+    mais.setAttribute('aria-expanded', 'false');
+    mais.focus({ preventScroll:true });
+  }
+  mais.addEventListener('click', function(e){ aberto ? fechar() : abrir(e.detail === 0); });
+  mais.addEventListener('keydown', function(e){ if(e.key === 'ArrowDown' && !aberto){ e.preventDefault(); abrir(true); } });
+  // o clique de fora morre aqui: nem o que está embaixo, nem a coluna de categorias reagem
+  fundo.addEventListener('click', function(e){ e.stopPropagation(); fechar(); });
+  document.addEventListener('pointerdown', function(e){
+    if(aberto && !menu.contains(e.target) && !mais.contains(e.target) && e.target !== fundo) fechar();
+  }, true);
+  // na captura: fecha antes de o item agir, e a janela que ele abrir fica por cima
+  menu.addEventListener('click', function(e){ if(e.target.closest('button')) fechar(); }, true);
+  addEventListener('resize', fechar);
+  document.addEventListener('keydown', function(e){
+    if(!aberto) return;
+    var l = itens(), i = l.indexOf(document.activeElement), n = { ArrowDown:i + 1, ArrowUp:i < 0 ? -1 : i - 1, Home:0, End:l.length - 1 }[e.key];
+    if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); fechar(); }
+    else if(e.key === 'Tab') fechar();
+    else if(n !== undefined){ e.preventDefault(); l[(n + l.length) % l.length].focus(); }
+  }, true);
+
+  /* ── o sinal: algum item do menu tem número ── */
+  function sinal(){
+    var n = [].reduce.call(menu.querySelectorAll('[id$="Badge"]:not(.hidden)'), function(t, b){ return t + (+b.textContent || 0); }, 0);
+    mais.querySelector('.mais-sinal').hidden = !n;
+    mais.setAttribute('aria-label', n ? 'Mais opções, ' + n + ' aviso' + (n > 1 ? 's' : '') : 'Mais opções');
+  }
+  new MutationObserver(sinal).observe(menu, { subtree:true, childList:true, attributes:true, attributeFilter:['class'] });
+  sinal();
+
+  /* ── busca ── */
+  campo.placeholder = 'Buscar produto, artigo ou cor';
+  campo.setAttribute('aria-label', 'Buscar produto, artigo ou cor');
+  campo.title = 'Até 3, separados por vírgula';
+  var rot = document.createElement('span'); rot.className = 'busca-rot'; rot.textContent = 'Buscar';
+  $i('btnSearchToggle').append(rot);
+  document.querySelectorAll('.vit-aviso').forEach(function(a){
+    var s = document.createElement('span'); s.className = 'vit-mais3'; s.textContent = '(só os 3 primeiros)'; a.append(s);
+  });
+
+  /* ── Limpar ── */
+  var limpar = $i('btnClear');
+  $i('productCounter').after(limpar);
+  // o botão some depois de usado: quem está no teclado continua na mesma fila
+  limpar.addEventListener('click', function(e){ if(e.detail === 0) $i('seloColecao').focus(); });
+
+  var _refazer = window.refreshView;
+  window.refreshView = function(){
+    var r = _refazer.apply(this, arguments);
+    caixa.classList.toggle('com-texto', !!state.filters.q);
+    document.documentElement.classList.toggle('busca-mais-de-3', termosDaBusca(state.filters.q, true).length > 3);
+    if(window._pintarLimpar) window._pintarLimpar();
+    return r;
+  };
+
+  /* ── aviso e quantidade ── o aviso nasce embaixo; se ali estiver o botão
+     que a pessoa acabou de tocar, ele sobe para baixo da barra */
+  var tocado = null;
+  document.addEventListener('pointerdown', function(e){
+    var b = e.target.closest && e.target.closest('button,a,[role="button"]');
+    tocado = b ? { r:b.getBoundingClientRect(), t:Date.now() } : null;
+  }, true);
+  var _toast = window.toast, num = $i('cartCountBadge');
+  window.toast = function(msg){
+    var t = $i('toast');
+    t.classList.remove('no-alto');
+    var r = _toast.apply(this, arguments);
+    if(tocado && Date.now() - tocado.t < 3000){
+      var a = t.getBoundingClientRect(), b = tocado.r;
+      if(a.left < b.right + 6 && b.left < a.right + 6 && a.top < b.bottom + 6 && b.top < a.bottom + 6){
+        t.style.setProperty('--toast-topo', Math.round(document.querySelector('#app > header').getBoundingClientRect().bottom + 10) + 'px');
+        t.classList.add('no-alto');
+      }
+    }
+    if(/^Adicionado/.test(msg)){ num.classList.remove('pulou'); void num.offsetWidth; num.classList.add('pulou'); }
+    return r;
+  };
+})();
+
+/* ══ Visual novo: a área da foto no tom do fundo da foto ════════════════
+   Quase toda foto tem fundo branco, mas algumas vêm com um cinza-claro da
+   marca (os tênis da Under Armour, 240). Numa área branca, o quadrado da
+   foto aparecia. Aqui se leem os quatro cantos: se são o mesmo tom claro, a
+   área ganha esse tom; senão (transparente, gente até a borda) fica branca.
+   A foto em si não é tocada. */
+(function fundoDaFoto(){
+  if(!VISUAL_NOVO) return;
+  var tons = new Map(), cv = document.createElement('canvas');
+  cv.width = cv.height = 16;
+  var cx = cv.getContext('2d', { willReadFrequently:true });
+  function tom(img){
+    var k = img.currentSrc || img.src;
+    if(tons.has(k)) return tons.get(k);
+    var r = '#fff';
+    try{
+      cx.clearRect(0, 0, 16, 16);
+      cx.drawImage(img, 0, 0, 16, 16);
+      var c = [[0,0],[15,0],[0,15],[15,15]].map(function(p){ return cx.getImageData(p[0], p[1], 1, 1).data; });
+      var v = [].concat.apply([], c.map(function(d){ return [d[0], d[1], d[2]]; }));
+      var min = Math.min.apply(null, v), max = Math.max.apply(null, v);
+      if(c.every(function(d){ return d[3] === 255; }) && min >= 225 && max - min <= 4)
+        r = 'rgb(' + c[0][0] + ',' + c[0][1] + ',' + c[0][2] + ')';
+    }catch(_){}
+    tons.set(k, r);
+    return r;
+  }
+  document.addEventListener('load', function(ev){
+    var img = ev.target;
+    if(!img || img.tagName !== 'IMG') return;
+    if(img.id === 'viewerImg') img.parentElement.style.setProperty('--foto-fundo', tom(img));
+    else if(img.closest('#cards')) img.style.setProperty('--foto-fundo', tom(img));
+  }, true);
+})();
+
 /* ══ O menu da coleção sai de dentro da fila de chips ════════════════
    Abaixo de 900px a fila de chips vira uma faixa rolável de 34px de altura
    (overflow-x:auto, overflow-y:hidden) com uma máscara nas pontas. O menu
@@ -17868,6 +18805,7 @@ loadCatalog({ cacheBust:false });
     var f = state.filters;
     var tem = !!(f.gender || f.segment || f.q || f.tier ||
                  f.novaCor || f.lancamento || f.corre || f.continuidade ||
+                 (VISUAL_NOVO && (f.gtm || f.semGtm)) ||
                  (f.priceMax !== Infinity && f.priceMax != null));
     bt.classList.toggle('limpar-aceso', tem);
   }
