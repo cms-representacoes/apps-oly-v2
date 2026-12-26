@@ -1,0 +1,2337 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E4E9F6">
+<title>Detalhada</title>
+<script>
+/* ============================================================
+   DETALHADA NOVA, com o Nexo dentro (1ª etapa, sem IA)
+   ------------------------------------------------------------
+   Enquanto a chave estiver em false, só o DEV abre esta tela;
+   qualquer outra pessoa vai para a Detalhada atual.
+   ============================================================ */
+const NOVA_PARA_TODOS = false;
+
+const PREPOSTOS = [
+  { nome: 'JORGE',     papel: 'vendedor' },
+  { nome: 'MARIANA',   papel: 'vendedor' },
+  { nome: 'RAFAEL',    papel: 'vendedor' },
+  { nome: 'WILLAME',   papel: 'vendedor' },
+  { nome: 'LEANDRO',   papel: 'vendedor' },
+  { nome: 'CHRISTIAN', papel: 'vendedor' },
+  { nome: 'C M S',     papel: 'admin'    },
+  // quem mexe nos aplicativos: entra como admin, vê tudo
+  { nome: 'MARCOS (DEV)', papel: 'admin' },
+];
+const NOME_DEV = 'MARCOS (DEV)';
+const PREPOSTO_MAP = { 'LÉO': 'LEANDRO', 'LEO': 'LEANDRO', 'CMS': 'C M S', 'C': 'C M S' };
+const PORTAL_KEY = 'cms_portal_session_v1';
+const EH_LOCAL = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+const URL_PORTAL = EH_LOCAL ? 'http://127.0.0.1:5502/' : '../../apps-oly/';
+const PORTAL_PREPOSTO = { 'CMS': 'C M S', 'CHRISTIAN LUCAS': 'CHRISTIAN', 'LÉO': 'LEANDRO', 'LEO': 'LEANDRO' };
+function sessaoDoPortal() {
+  try {
+    const s = JSON.parse(localStorage.getItem(PORTAL_KEY) || 'null');
+    if (!s || !s.expiraEm || new Date(s.expiraEm).getTime() < Date.now()) return null;
+    return s;
+  } catch (_) { return null; }
+}
+function prepostoDoPortal(s) {
+  const nome = String(s && s.nome || '').trim().toUpperCase();
+  if (!nome) return null;
+  const oficial = PORTAL_PREPOSTO[nome] || nome;
+  return PREPOSTOS.find(x => x.nome === oficial) || null;
+}
+
+const SESSAO = sessaoDoPortal();
+const PODE_ENTRAR = !!SESSAO && (NOVA_PARA_TODOS || String(SESSAO.nome || '').trim().toUpperCase() === NOME_DEV);
+if (!PODE_ENTRAR) { document.documentElement.classList.add('fora'); location.replace('index.html'); }
+try { if (localStorage.getItem('detalhada.tema') !== 'dark') document.documentElement.classList.add('claro'); } catch (_) { document.documentElement.classList.add('claro'); }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--fundo:#080D1A;--painel:#131C33;--card:#1C2746;--card2:#293960;--fio:rgba(255,255,255,.09);--txt:#F2F5FC;--fraco:#AAB6D3;--cor:#2DD4BF;--corf:#0F766E;--alerta:#FDBA74;--barra-alerta:#EA7A1F;--nexo:#C6F432;--foto:#fff;--rep:rgba(45,212,191,.13);color-scheme:dark}
+html.claro{--fundo:#E4E9F6;--painel:#fff;--card:#fff;--card2:#EDF1FA;--fio:rgba(20,35,80,.12);--txt:#0F1A33;--fraco:#4F5D7C;--cor:#0F766E;--alerta:#B4460B;--rep:#E3F4F1;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+html.fora body{display:none}
+body{background:var(--fundo);color:var(--txt);font:500 15px/1.4 Gabarito,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--cor);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#app{height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/380px minmax(0,1fr);grid-template-areas:"topo topo" "chat palco" "chat aviso"}
+header{grid-area:topo;display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--fio);min-width:0}
+header b{font-size:19px;font-weight:700}#quem{color:var(--fraco);font-size:14px}
+.logo{width:36px;height:36px;border-radius:11px;background:var(--corf);display:grid;place-items:center;color:#fff;flex:none}
+.dir{margin-left:auto;display:flex;gap:8px;align-items:center;flex:none}
+.pil{min-height:44px;padding:0 16px;border-radius:999px;background:var(--card2);font-weight:600;font-size:14px;color:inherit;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#tema{width:44px;padding:0}#tema .lua,html.claro #tema .sol{display:none}html.claro #tema .lua{display:block}
+.vend{position:relative;min-width:0}.vend[hidden]{display:none}
+.vend select{appearance:none;-webkit-appearance:none;min-height:44px;max-width:100%;padding:0 38px 0 16px;border-radius:999px;border:1px solid var(--fio);background:var(--card);font-weight:600;font-size:14px;cursor:pointer;text-overflow:ellipsis}
+.vend select option{background:var(--card);color:var(--txt)}
+.vend svg{position:absolute;right:14px;top:50%;margin-top:-8px;pointer-events:none;color:var(--fraco)}
+/* conversa */
+#chat{grid-area:chat;position:relative;z-index:3;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--painel);border-right:1px solid var(--fio)}
+.quem{display:flex;align-items:center;gap:11px;padding:14px 18px 10px}
+.quem svg{width:46px;height:46px;overflow:visible;flex:none}.quem b{display:block;font-size:17px}.quem small{color:var(--fraco);font-size:13px}
+#fala{flex:1;overflow-y:auto;padding:8px 18px 14px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;overscroll-behavior:contain}
+.m{max-width:92%;padding:10px 14px;border-radius:17px;animation:sobe .22s ease-out;overflow-wrap:anywhere}
+.m.eu{align-self:flex-end;background:var(--corf);color:#fff;border-bottom-right-radius:5px}
+.m.nx{align-self:flex-start;background:var(--card2);border-bottom-left-radius:5px}
+.m.ato{align-self:center;background:none;color:var(--fraco);font-size:13px;padding:0;text-align:center}
+.m.pensa i{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:var(--fraco);animation:pula .9s infinite}.m.pensa i:nth-child(2){animation-delay:.12s}.m.pensa i:nth-child(3){animation-delay:.24s}
+.ops{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.ops button{min-height:44px;padding:8px 14px;border-radius:14px;border:1px solid var(--cor);font-weight:600;font-size:14px;line-height:1.25;text-align:left}
+.ops button:hover{background:var(--card)}
+#sug:empty{display:none}
+#sug:not(:empty){display:flex;gap:8px;padding:2px 18px 10px;overflow-x:auto;scrollbar-width:none;flex:none}#sug::-webkit-scrollbar,.meses::-webkit-scrollbar{display:none}
+#sug button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--fio);background:var(--card);font-size:14px;white-space:nowrap}
+#sug button:hover{border-color:var(--cor)}#sug button[data-op]{border-color:var(--cor);font-weight:600}
+form{display:flex;gap:8px;margin:0 14px calc(14px + env(safe-area-inset-bottom));padding:5px;border-radius:999px;background:var(--fundo);border:1px solid var(--fio)}
+form:focus-within{border-color:var(--cor)}
+#campo{flex:1;min-width:0;height:44px;padding:0 6px 0 15px;border:0;background:none;outline:0;font-size:16px}#campo::placeholder{color:var(--fraco);opacity:1}
+form button{width:44px;height:44px;border-radius:50%;background:var(--nexo);color:#10180a;display:grid;place-items:center;flex:none}
+.resumofala{display:none}
+/* seta que recolhe a conversa */
+#recolhe{position:absolute;right:-22px;top:50%;margin-top:-28px;width:44px;height:56px;padding:0;display:grid;place-items:center;z-index:2}
+#recolhe span{width:26px;height:48px;border-radius:13px;display:grid;place-items:center;background:var(--card);border:1px solid var(--fio);color:var(--cor);box-shadow:0 4px 14px -6px rgba(0,0,0,.4)}#recolhe:hover span{background:var(--corf);color:#fff}
+#app{transition:grid-template-columns .22s ease}
+@media(min-width:900px){
+ #app.sem-conversa{grid-template-columns:72px minmax(0,1fr)}
+ .sem-conversa #chat>:not(.quem):not(#recolhe):not(#limpar),.sem-conversa .quem>div{display:none}
+ .sem-conversa .quem{padding:14px 13px;cursor:pointer}.sem-conversa #recolhe svg{transform:rotate(180deg)}
+}
+/* palco */
+#palco{grid-area:palco;overflow-y:auto;scroll-padding-top:130px;padding:0 26px 40px;min-width:0}
+#dentro{max-width:1080px;margin:0 auto}
+/* meses e título ficam parados; só a lista rola */
+.fixo{position:sticky;top:0;z-index:2;margin:0 -26px;padding:14px 26px 1px;background:var(--fundo)}
+#dentro>.esq:first-of-type,#dentro>.vazio:first-child{margin-top:14px}
+#dentro.troca-cena>:not(.fixo){animation:cena .28s ease-out}
+.meses{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -26px 10px;padding:2px 26px}
+.meses button{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--fio);line-height:1.3}
+.meses small{color:var(--fraco);font-size:14px}.meses b{font-size:14px;font-weight:700}
+.meses .atr small,.meses .atr b{color:var(--alerta)}
+.meses button[aria-pressed=true]{background:var(--corf);border-color:var(--corf)}.meses button[aria-pressed=true] *{color:#fff}
+.barra{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-height:44px;margin-bottom:10px}
+.volta,.tira{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--card2)}.tira{margin-left:-10px;background:none;color:var(--fraco)}.tira:hover{color:var(--txt)}
+h1{margin:0;font-size:20px;line-height:1.2;font-weight:700;overflow-wrap:anywhere;min-width:0}
+.gr{color:var(--fraco);font-size:15px}.gr b{color:var(--cor);font-size:20px;font-weight:700}.gr.a b{color:var(--alerta)}
+.filtro{min-height:44px;padding:0 14px;border-radius:999px;background:var(--card2);font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.vis{display:flex;gap:2px;margin-left:auto;padding:3px;border-radius:999px;background:var(--card);border:1px solid var(--fio)}.vis button{min-height:44px;padding:0 14px;border-radius:999px;color:var(--fraco);font-weight:600;font-size:14px}.vis button[aria-pressed=true]{background:var(--corf);color:#fff}
+.li{background:var(--card);border:1px solid var(--fio);border-radius:18px;margin-bottom:8px;overflow:hidden}
+.li>button,.lin{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:14px;align-items:center;padding:13px 18px;text-align:left}
+.li>button:hover{background:var(--card2)}.li>button:focus-visible{outline-offset:-3px;border-radius:18px}
+.nome{font-size:16px;font-weight:600;overflow-wrap:anywhere}.det{color:var(--fraco);font-size:13.5px;overflow-wrap:anywhere}
+.pr{font-size:21px;font-weight:700;text-align:right;white-space:nowrap}.pr small{font-size:13px;font-weight:500;color:var(--fraco)}
+.seta{transition:transform .2s;color:var(--fraco)}.li.ab .seta{transform:rotate(180deg)}
+.enc{border-top:1px solid var(--fio)}
+.lin{grid-template-columns:58px minmax(0,1fr) auto 128px;padding:9px 18px}.lin+.lin{border-top:1px solid var(--fio)}
+.ft{width:58px;height:44px;border-radius:10px;background:var(--foto);display:block;overflow:hidden}.ft img{width:100%;height:100%;object-fit:contain;padding:2px;display:block}.ft.sem{background:var(--card2)}.ft.sem img{display:none}
+.pdf{min-height:44px;padding:0 13px;border-radius:999px;border:1px solid var(--fio);font-size:14px;font-weight:600;white-space:nowrap}.pdf:hover{border-color:var(--cor)}
+.pdfs{border-color:var(--cor);color:var(--cor)}.barra .pdfs{margin-left:auto;background:var(--card)}.pdfs+.vis{margin-left:0}.todos{padding:10px 18px;text-align:right;border-bottom:1px solid var(--fio)}
+.atraso{color:var(--alerta)}
+.tagrep{display:inline-block;vertical-align:2px;padding:1px 9px;border-radius:999px;background:var(--rep);color:var(--cor);font-size:12.5px;font-weight:600;line-height:1.5;white-space:nowrap}
+.rep{border-top:1px solid var(--fio);background:var(--rep)}.li>.rep:first-child{border-top:0}
+.rep>p{margin:0;padding:11px 18px 4px;font-size:14px;color:var(--txt)}.rep>p b{color:var(--cor);font-size:16px}
+.rep .lin{grid-template-columns:58px minmax(0,1fr) auto}
+.mais{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--fio);color:var(--fraco)}
+.graf{display:flex;align-items:flex-end;gap:10px;height:230px;margin:0 0 12px;padding:16px 16px 12px;background:var(--card);border:1px solid var(--fio);border-radius:20px;overflow-x:auto;scrollbar-width:thin}
+.graf button{flex:1;min-width:62px;height:100%;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;text-align:center;font-size:14px}
+.graf i{display:block;border-radius:9px 9px 3px 3px;background:var(--corf);min-height:4px;transition:filter .15s}.graf button:hover i{filter:brightness(1.25)}.graf .a i{background:var(--barra-alerta)}.graf small{color:var(--fraco);font-size:13.5px}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}.dois>div{background:var(--card);border:1px solid var(--fio);border-radius:20px;padding:11px 18px}.dois b{display:block;font-size:24px;line-height:1.2;color:var(--cor)}.dois span{color:var(--fraco)}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:12px;padding:12px 18px}.cmp+.cmp{border-top:1px solid var(--fio)}.cmp b{text-align:right}.cmp.cab{color:var(--fraco);font-size:13.5px}.cmp.cab b{font-weight:500}
+.vazio{padding:44px 20px;text-align:center;color:var(--fraco);background:var(--card);border-radius:20px;margin-bottom:8px}.vazio b{display:block;color:var(--txt);font-size:18px;margin-bottom:4px}.vazio .pil{margin-top:16px;background:var(--corf);color:#fff}
+.esq{height:70px;border-radius:18px;background:var(--card);margin-bottom:8px;animation:respira 1.3s ease-in-out infinite alternate}.esq.b{height:44px;max-width:560px;border-radius:999px;margin-bottom:18px}
+.pe{margin:14px 4px 0;color:var(--fraco);font-size:13px}.pe.velha{color:var(--alerta)}
+/* o aviso tem faixa própria, entre a lista e a conversa: não tapa nada */
+#aviso{grid-area:aviso;min-width:0;max-height:0;overflow:hidden;text-align:center;font-weight:600;font-size:14px;line-height:1.35;background:var(--card2);color:var(--txt);padding:0 16px;transition:max-height .2s,padding .2s}#aviso.on{max-height:120px;padding:9px 16px;border-top:1px solid var(--fio)}
+@keyframes sobe{from{opacity:0;transform:translateY(7px)}}@keyframes cena{from{opacity:0;transform:translateY(10px)}}@keyframes pula{40%{transform:translateY(-5px)}}@keyframes respira{to{opacity:.55}}
+@keyframes nxdPisca{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}.nxd-olhos{transform-box:fill-box;transform-origin:50% 50%;animation:nxdPisca 5s 2s infinite}
+/* celular e tablet: a conversa mora embaixo */
+@media(max-width:899px){
+ #app{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"topo" "palco" "aviso" "chat"}
+ #chat{border:1px solid var(--fio);border-bottom:0;border-radius:24px 24px 0 0;width:min(860px,100%);margin:0 auto;box-shadow:0 -18px 50px -22px rgba(0,0,0,.55);max-height:62dvh}
+ #recolhe{right:8px;top:8px;margin:0;height:44px}#recolhe span{width:36px;height:36px;border-radius:50%;box-shadow:none;background:var(--card2)}#recolhe svg{transform:rotate(-90deg)}.sem-conversa #recolhe svg{transform:rotate(90deg)}
+ .sem-conversa #chat #sug,.sem-conversa #f{display:none}.sem-conversa .resumofala{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));min-height:60px}.sem-conversa .resumofala #ultima{-webkit-line-clamp:1}
+ .quem{display:none}#chat:not(.aberto) #fala{display:none}
+ .resumofala{display:flex;align-items:center;gap:12px;width:100%;padding:12px 60px 10px 18px;text-align:left;font-size:14.5px;flex:none}
+ .resumofala svg{width:38px;height:38px;flex:none;overflow:visible}.resumofala #ultima{flex:1;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+ header{padding:8px 14px;gap:10px}.logo{display:none}
+ #palco{padding:0 14px 24px}.fixo{margin:0 -14px;padding:10px 14px 1px}.meses{margin:0 -14px 8px;padding:2px 14px}
+ .lin{grid-template-columns:54px minmax(0,1fr) auto;padding:10px 14px}.ft{width:54px}.lin .pdf{grid-column:2/4;justify-self:start;margin-top:-2px}.rep .lin{grid-template-columns:54px minmax(0,1fr) auto}.rep>p{padding:11px 14px 4px}
+ .li>button{padding:12px 14px}.graf{height:210px;gap:6px;padding:12px 10px}.graf button{min-width:52px}
+ .cmp{grid-template-columns:minmax(0,1fr) 62px 62px;padding:11px 14px}
+}
+@media(max-width:380px){header b{font-size:17px}.pil{padding:0 13px}.vend select{padding:0 32px 0 13px}}
+/* celular: tudo mais compacto. O botão aparece com 34px, mas a borda
+   transparente mantém 44px de área para o dedo */
+@media(max-width:600px){
+ body{font-size:14px}
+ .pil,.vend select,.meses button,.vis button,#sug button,.filtro,.lin .pdf,.volta,.tira,#recolhe{min-height:44px;border:5px solid transparent;background-clip:padding-box}
+ header{padding:2px 9px 2px 14px;gap:2px}header b{font-size:16px;margin-right:4px}.dir{gap:0}
+ .pil,.vend select{font-size:13px}.pil{padding:0 12px}#tema{padding:0}#tema svg{width:17px;height:17px}
+ .vend select{padding:0 28px 0 12px;box-shadow:inset 0 0 0 1px var(--fio)}.vend svg{right:15px;width:13px;margin-top:-8px}
+ #palco{padding:0 12px 18px;scroll-padding-top:120px}.fixo{margin:0 -12px;padding:3px 12px 1px}
+ .meses{gap:0;margin:0 -12px;padding:0 7px}.meses button{padding:0 10px;margin-right:-4px;gap:5px;box-shadow:inset 0 0 0 1px var(--fio)}.meses small,.meses b{font-size:13px}
+ .meses button[aria-pressed=true]{background-color:var(--corf);background-clip:padding-box;border-color:transparent;box-shadow:none}
+ .barra{gap:0 8px;min-height:0;margin-bottom:5px}h1{font-size:16px}.gr{font-size:13px}.gr b{font-size:16px}
+ .volta{margin:-3px -3px -3px -5px}.volta svg{width:16px;height:16px}.tira{margin:-3px 0 -3px -12px}
+ .filtro{font-size:13px;padding:0 10px;margin:-3px -4px}
+ .barra .vis{padding:0;border:0;background:none;position:relative;gap:0;isolation:isolate;margin-left:0;flex:1 1 190px;order:1}.vis button{flex:1;padding:0 6px}.barra .vis:before{content:"";position:absolute;inset:4px 0;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--fio);z-index:-1}
+ .vis button{font-size:13px;border-width:6px}.vis button[aria-pressed=true]{background-color:var(--corf);background-clip:padding-box}
+ .li{border-radius:14px;margin-bottom:6px}.li>button{padding:8px 12px;gap:10px;min-height:52px}.nome{font-size:14px;line-height:1.3}.det{font-size:12.5px;line-height:1.35}
+ .pr{font-size:16px}.pr small{font-size:12px}.seta{width:17px;height:17px}.tagrep{font-size:12px;padding:0 7px;vertical-align:1px}
+ .lin{grid-template-columns:44px minmax(0,1fr) auto;gap:0 10px;padding:7px 12px}.ft{width:44px;height:34px;border-radius:8px;grid-row:1/3}
+ .lin .pdf{grid-column:3;justify-self:end;border-width:8px 5px;margin:-6px -5px -8px 0;padding:0 11px;font-size:12px;box-shadow:inset 0 0 0 1px var(--fio)}.lin .pdf span{display:none}.lin>span:last-child:empty{display:none}
+ .rep .lin{grid-template-columns:44px minmax(0,1fr) auto}.rep>p{padding:8px 12px 2px;font-size:13px}.rep>p b{font-size:14px}
+ .mais{min-height:44px;border-radius:12px;font-size:13px}.pe{font-size:12px;margin-top:10px}
+ .graf{height:170px;padding:10px 8px 8px;border-radius:14px;margin-bottom:8px}.graf button{min-width:44px;font-size:12.5px;gap:4px}.graf small{font-size:12px}
+ .dois{gap:6px;margin-bottom:6px}.dois>div{border-radius:14px;padding:7px 12px}.dois b{font-size:18px}.dois span{font-size:12.5px}.cmp{padding:8px 12px}.cmp.cab{font-size:12.5px}
+ .vazio{padding:28px 16px;border-radius:14px}.vazio b{font-size:16px}
+ #chat{border-radius:18px 18px 0 0}#fala{padding:4px 12px 8px;gap:7px}.m{padding:7px 11px;border-radius:14px;font-size:13.5px}
+ .resumofala{padding:7px 48px 3px 12px;gap:9px;font-size:13px;line-height:1.35;min-height:46px}.resumofala svg{width:28px;height:28px}.resumofala #ultima{-webkit-line-clamp:3}
+ .sem-conversa .resumofala{min-height:48px;padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+ #recolhe{right:3px;top:2px;background:none}#recolhe span{width:30px;height:30px}#recolhe svg{width:15px;height:15px}
+ #sug{gap:0;padding:0 8px}#sug button{font-size:13px;padding:0 11px;margin-right:-4px;box-shadow:inset 0 0 0 1px var(--fio)}#sug button[data-op]{border-color:transparent;box-shadow:inset 0 0 0 1px var(--cor)}
+ form{margin:0 12px calc(8px + env(safe-area-inset-bottom));padding:0 0 0 2px}#campo{height:44px;padding:0 4px 0 13px}#campo::placeholder{font-size:14px}
+ form button{border:5px solid transparent;background-clip:padding-box;padding:0}form button svg{width:17px;height:17px}
+}
+@media(max-width:899px){.todos{padding:8px 14px}}
+@media(max-width:600px){.pdfs{border:5px solid transparent;background-clip:padding-box!important;box-shadow:inset 0 0 0 1px var(--cor);font-size:13px;padding:0 11px}.barra .pdfs{margin:0 -5px 0 -3px;order:2}.todos{padding:3px 7px}}
+/* título, PDF e agrupamento numa linha fina. O botão aparece com 34px, e a
+   borda transparente completa os 44px de toque */
+.ident{display:flex;align-items:center;gap:12px;min-width:0}
+@media(min-width:601px){
+ .meses button,.barra .vis button,.barra .pdfs,.filtro,.volta,.tira{min-height:44px;border:5px solid transparent;background-clip:padding-box!important}
+ .meses{gap:0;margin-bottom:0}.meses button{padding:0 11px;margin-right:-4px;gap:6px;box-shadow:inset 0 0 0 1px var(--fio)}.meses small,.meses b{font-size:13.5px}.meses button[aria-pressed=true]{border-color:transparent;box-shadow:none}
+ .fixo{padding-top:4px}.barra{gap:0 8px;margin-bottom:4px}h1{font-size:18px}.gr{font-size:14px;white-space:nowrap}.gr b{font-size:18px}
+ .volta{margin-left:-5px}.tira{margin-left:-12px}
+ .barra .pdfs{font-size:13px;padding:0 12px;margin-left:auto;margin-right:-6px;box-shadow:inset 0 0 0 1px var(--cor)}
+ .barra .vis{padding:0;border:0;background:none;gap:0;position:relative;isolation:isolate;width:auto;margin-left:auto}.barra .pdfs+.vis{margin-left:0}
+ .barra .vis:before{content:"";position:absolute;inset:3px 0;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--fio);z-index:-1}
+ .vis button{flex:none!important;font-size:13px;padding:0 13px}.filtro{font-size:13px;padding:0 11px}
+}
+@media(min-width:900px){
+ header{display:grid;grid-template-columns:374px minmax(0,1fr) auto;padding:5px 20px}
+ #topo-meses{min-width:0}#topo-meses .meses{margin:0;padding:0}
+ .fixo{padding-top:6px}
+}
+/* janela larga: tudo numa linha só, e nome comprido demais termina em reticências */
+@media(min-width:1240px){
+ .barra{flex-wrap:nowrap}h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:90px}
+ .filtro{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;flex:0 1 auto}.barra>:not(.tit):not(.filtro){flex-shrink:0}.tit{flex:0 1 auto;min-width:90px}
+}
+@media(min-width:601px) and (max-width:899px){.lin{grid-template-columns:54px minmax(0,1fr) auto 128px}.lin .pdf{grid-column:auto;justify-self:end;margin:0}.li .todos .pdf{margin:0}}
+/* redes, lojas e números que se copiam */
+.marca{display:flex;flex-direction:column;justify-content:center;min-width:0}.marca b{line-height:1.15}
+#dados{font-size:12px;line-height:1.2;color:var(--fraco);white-space:nowrap}#dados:empty{display:none}#dados.velha{color:var(--alerta)}#dados span{white-space:pre}
+.tit{min-width:0}.tit h1{line-height:1.2}
+.sub{display:flex;flex-wrap:wrap;align-items:center;gap:0 9px;font-size:12.5px;line-height:18px;color:var(--fraco);min-width:0}
+.cp{min-height:44px;min-width:44px;margin:-13px 0;padding:0;font-size:12.5px;line-height:18px;font-weight:500;color:var(--fraco);white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums;flex:none}
+.cp:hover{text-decoration:underline;text-underline-offset:3px}
+.gr{line-height:1.2}.gr small{display:block;font-size:12.5px;line-height:18px;white-space:nowrap}
+.info{display:flex;flex-wrap:wrap;gap:0 12px;align-items:center;min-width:0}.info .nome{flex:1 0 100%}.info .det{min-width:0}
+.lin:last-child{padding-bottom:13px}
+.lojas .loja{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:0 14px;align-items:center;padding:8px 18px;min-height:48px;text-align:left}.loja+.loja{border-top:1px solid var(--fio)}.loja:hover{background:var(--card2)}.loja:focus-visible{outline-offset:-3px}
+.loja .nome{font-size:15px;grid-column:1}.loja .det{grid-column:1;grid-row:2}.loja .det:empty{display:none}.loja .pr{grid-column:2;grid-row:1/3;font-size:17px}.loja .seta{grid-column:3;grid-row:1/3;transform:rotate(-90deg)!important}
+.enc>.lojas .loja{padding-left:30px}
+.todos{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.todos .pdf{flex:none}.todos .pdfs{margin-left:auto}.todos .cp{margin:0}
+.det .cp{display:inline-block;vertical-align:baseline;line-height:44px}
+.vis button span{white-space:pre}
+.ops button small,#sug button small{display:block;line-height:1.2;font-size:12px;font-weight:500;color:var(--fraco)}
+@media(min-width:601px) and (max-width:1239px){.dupla .tit{flex:1 1 200px;max-width:max-content}}
+@media(max-width:899px){.lojas .loja{padding:7px 14px}.enc>.lojas .loja{padding-left:22px}}
+@media(max-width:600px){
+ .marca{margin-right:4px}.marca b{margin:0}
+ .dupla .tit{flex:1 1 calc(100% - 210px);max-width:max-content}.dupla .vis button{white-space:nowrap}.dupla .vis button:nth-child(3) span{display:none}.dupla .vis button:nth-child(3):first-letter{text-transform:uppercase}.det .cp{line-height:44px}#sug button[data-op]{line-height:1.2;text-align:left}
+ .gr{margin-left:auto;text-align:right}.sub,.cp,.gr small{font-size:12px;line-height:16px}.cp{margin:-14px 0}
+ .info{display:contents}.info .nome{grid-column:2;grid-row:1}.info .det{grid-column:2;grid-row:2}
+ .lin .ft{grid-row:1/4;align-self:start;margin-top:2px}.lin .pr{grid-column:3;grid-row:1}.lin .pdf{grid-row:2/4;align-self:center;margin:-6px -5px -6px 0}
+ .lin:last-child{padding-bottom:13px}
+ .lojas .loja{padding:6px 12px;gap:0 10px;grid-template-columns:minmax(0,1fr) auto 17px;min-height:46px}.loja .nome{font-size:13.5px}.loja .pr{font-size:15px}.enc>.lojas .loja{padding-left:18px}
+ .todos .pdf{border:5px solid transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--fio);font-size:13px;padding:0 11px}.todos .pdfs{box-shadow:inset 0 0 0 1px var(--cor)}.todos .cp{padding-left:7px}
+ #aviso{font-size:13px}#aviso.on{padding:7px 12px}
+}
+@media(max-width:380px){#dados span{display:none}.barra .vis{flex-basis:165px}.barra .vis button{white-space:nowrap;padding:0 3px;font-size:12.5px}}
+/* celular deitado: sem altura para deixar o topo parado */
+@media(max-height:480px){.fixo{position:static}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ícones da linha: 44px de toque cada um, lado a lado, sem invadir o vizinho */
+.lin{grid-template-columns:58px minmax(0,1fr) auto 88px}
+.icos{display:flex;justify-content:flex-end;width:88px}.ico{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;color:var(--fraco);flex:none}.ico:hover{color:var(--cor);background:var(--card2)}
+.pdfs{display:inline-flex;align-items:center;gap:6px}.pdfs svg{width:18px;height:18px;flex:none}
+.onde{white-space:nowrap}.onde:before{content:" · ";white-space:pre}
+.sub{display:block;white-space:nowrap}
+@media(min-width:601px) and (max-width:899px){.lin{grid-template-columns:54px minmax(0,1fr) auto 88px}}
+@media(max-width:600px){
+ .lin,.rep .lin{grid-template-columns:40px minmax(0,1fr) auto;gap:0 8px;padding:8px 12px 9px 10px}.lin:last-child{padding-bottom:11px}
+ .lin .ft{width:40px;grid-row:1/3;margin-top:3px}.info .det{grid-column:2/-1;padding-right:80px}.rep .info .det{padding-right:0}
+ .icos{grid-column:2/-1;grid-row:2;justify-self:end;align-self:center;width:auto;margin:-14px -10px -14px 0;position:relative}.ico svg{width:20px;height:20px}
+ .onde{display:block}.onde:before{content:none}
+ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}h1.longo{font-size:14px}
+}
+/* o pedido na tela */
+#ped{width:min(620px,calc(100vw - 48px));max-height:min(760px,calc(100dvh - 48px));padding:0;border:1px solid var(--fio);border-radius:20px;background:var(--card);color:var(--txt);overflow:hidden}
+#ped[open]{display:flex;flex-direction:column}#ped::backdrop{background:rgba(5,10,25,.55)}
+#ped>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 8px 10px 20px;flex:none;border-bottom:1px solid var(--fio)}
+#ped h2{margin:0;font-size:18px;line-height:1.2;overflow-wrap:anywhere}#ped header p{margin:2px 0 0;color:var(--fraco);font-size:13px}
+.fecha{width:44px;height:44px;border-radius:50%;flex:none;color:var(--fraco);font-size:16px}.fecha:hover{background:var(--card2);color:var(--txt)}
+#ped .corpo{overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1 1 auto;padding:0 20px;outline:0}
+#ped dl{display:flex;flex-wrap:wrap;gap:4px 28px;margin:12px 0}#ped dt{color:var(--fraco);font-size:12.5px}#ped dd{margin:0;font-weight:600;font-size:14px}
+.pi{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:11px 0;border-top:1px solid var(--fio)}
+.pi .ft{grid-row:1/3}.pi .nome{align-self:end}.pi .det{grid-column:2;align-self:start}.pt{grid-column:3;grid-row:1/3;text-align:right;white-space:nowrap}.pt b{display:block;font-size:16px}.pt span{color:var(--fraco);font-size:13px}
+.tams{grid-column:1/-1;display:flex;overflow-x:auto;scrollbar-width:thin;margin-top:8px}.tams span{flex:1 0 40px;max-width:64px;text-align:center;padding:3px 0;border-right:1px solid var(--fio)}.tams span:last-child{border:0}.tams small{display:block;color:var(--fraco);font-size:12px;line-height:1.3}.tams b{font-size:14px;font-weight:600}
+#ped>footer{flex:none;border-top:1px solid var(--fio);padding:11px 20px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:center}
+.tot{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px;font-size:14px}.tot b{font-size:18px;color:var(--cor)}
+.avp{grid-column:1/-1;grid-row:2;margin:0;font-size:13px;color:var(--fraco)}.avp:not(:empty){margin-top:6px}
+.cheio{display:inline-flex;align-items:center;gap:7px;background:var(--corf);border-color:var(--corf);color:#fff}
+@media(max-width:600px){#ped{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0}#ped>header{padding:8px 4px 8px 14px}#ped h2{font-size:16px}#ped .corpo{padding:0 14px}#ped>footer{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}#ped dl{gap:4px 20px;margin:10px 0}.pi{grid-template-columns:44px minmax(0,1fr) auto;gap:0 10px}.pi .ft{width:44px;margin:0}.pt b{font-size:14px}.tot{gap:0 12px}}
+/* limpar filtros e conversa */
+#limpar{position:absolute;z-index:1;top:15px;right:12px;min-width:44px;height:44px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;color:var(--fraco);font-size:13px;font-weight:600}
+#limpar:not(:disabled):hover{color:var(--cor);background:var(--card2)}#limpar:disabled{opacity:.38;cursor:default}
+#palco:focus{outline:0}
+@media(min-width:900px){.sem-conversa #limpar{top:64px;right:auto;left:13px;padding:0}.sem-conversa #limpar span{display:none}}
+@media(max-width:899px){#limpar{top:8px;right:54px;padding:0}#limpar span{display:none}.resumofala{padding-right:104px}}
+@media(max-width:600px){#limpar{top:2px;right:45px}.resumofala{padding-right:92px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="ident"><span class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></span>
+  <span class="marca"><b>Detalhada</b><small id="dados"></small></span><span id="quem"></span>
+  <div class="vend" hidden><select id="vend" aria-label="De quem é a carteira"></select><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div></div>
+  <div id="topo-meses"></div>
+  <div class="dir">
+    <button type="button" class="pil" id="tema"><svg class="sol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="lua" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button>
+    <a class="pil" id="portal">Portal</a>
+  </div>
+</header>
+<section id="chat" aria-label="Conversa com o Nexo">
+  <button type="button" id="recolhe" aria-expanded="true" aria-controls="chat" aria-label="Recolher a conversa" title="Recolher a conversa"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span></button>
+  <div class="quem"><svg class="nexo-deco" viewBox="-2 -14 244 244" aria-hidden="true"><defs><filter id="nxdSombra" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter><filter id="nxdMassa" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur in="SourceAlpha" stdDeviation="7" result="b"/><feDiffuseLighting in="b" surfaceScale="5" diffuseConstant="1.05" lighting-color="#ffffff" result="luz"><feDistantLight azimuth="235" elevation="55"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="luz" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/></filter><radialGradient id="nxdCorpo" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#3a5518"/><stop offset="1" stop-color="#16260a"/></radialGradient><radialGradient id="nxdOlho" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#4a5a3a"/><stop offset=".5" stop-color="#111a05"/><stop offset="1" stop-color="#000"/></radialGradient><radialGradient id="nxdBochecha" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff9a7a" stop-opacity=".55"/><stop offset="1" stop-color="#ff9a7a" stop-opacity="0"/></radialGradient></defs><ellipse class="nxd-sombra" cx="120" cy="214" rx="70" ry="12" fill="#2E4A00" opacity=".35" filter="url(#nxdSombra)"/><g class="nxd-corpo"><g class="nxd-pulo"><g filter="url(#nxdMassa)"><rect x="113" y="30" width="14" height="28" rx="7" fill="url(#nxdCorpo)"/><circle cx="120" cy="29" r="15" fill="#EEFFA8"/><rect x="42" y="56" width="156" height="128" rx="50" fill="url(#nxdCorpo)"/><path d="M60 222c10-20 34-30 60-30s50 10 60 30z" fill="url(#nxdCorpo)"/><rect x="64" y="84" width="112" height="62" rx="31" fill="#C4FA28"/></g><g class="nxd-olhos"><circle cx="98" cy="114" r="12" fill="url(#nxdOlho)"/><circle cx="142" cy="114" r="12" fill="url(#nxdOlho)"/><circle cx="94" cy="109" r="3.5" fill="#fff"/><circle cx="138" cy="109" r="3.5" fill="#fff"/></g><ellipse cx="80" cy="132" rx="10" ry="6" fill="url(#nxdBochecha)"/><ellipse cx="160" cy="132" rx="10" ry="6" fill="url(#nxdBochecha)"/><path d="M112 130q8 6 16 0" fill="none" stroke="#2E4A00" stroke-width="3" stroke-linecap="round"/></g></g></svg><div><b>Nexo</b><small>Escreva o que quer ver</small></div></div>
+  <button class="resumofala" type="button" aria-expanded="false"><svg class="nexo-deco" viewBox="-2 -14 244 244" aria-hidden="true"><defs><filter id="nxdSombrab" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter><filter id="nxdMassab" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur in="SourceAlpha" stdDeviation="7" result="b"/><feDiffuseLighting in="b" surfaceScale="5" diffuseConstant="1.05" lighting-color="#ffffff" result="luz"><feDistantLight azimuth="235" elevation="55"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="luz" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/></filter><radialGradient id="nxdCorpob" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#3a5518"/><stop offset="1" stop-color="#16260a"/></radialGradient><radialGradient id="nxdOlhob" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#4a5a3a"/><stop offset=".5" stop-color="#111a05"/><stop offset="1" stop-color="#000"/></radialGradient><radialGradient id="nxdBochechab" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff9a7a" stop-opacity=".55"/><stop offset="1" stop-color="#ff9a7a" stop-opacity="0"/></radialGradient></defs><ellipse class="nxd-sombra" cx="120" cy="214" rx="70" ry="12" fill="#2E4A00" opacity=".35" filter="url(#nxdSombrab)"/><g class="nxd-corpo"><g class="nxd-pulo"><g filter="url(#nxdMassab)"><rect x="113" y="30" width="14" height="28" rx="7" fill="url(#nxdCorpob)"/><circle cx="120" cy="29" r="15" fill="#EEFFA8"/><rect x="42" y="56" width="156" height="128" rx="50" fill="url(#nxdCorpob)"/><path d="M60 222c10-20 34-30 60-30s50 10 60 30z" fill="url(#nxdCorpob)"/><rect x="64" y="84" width="112" height="62" rx="31" fill="#C4FA28"/></g><g class="nxd-olhos"><circle cx="98" cy="114" r="12" fill="url(#nxdOlhob)"/><circle cx="142" cy="114" r="12" fill="url(#nxdOlhob)"/><circle cx="94" cy="109" r="3.5" fill="#fff"/><circle cx="138" cy="109" r="3.5" fill="#fff"/></g><ellipse cx="80" cy="132" rx="10" ry="6" fill="url(#nxdBochechab)"/><ellipse cx="160" cy="132" rx="10" ry="6" fill="url(#nxdBochechab)"/><path d="M112 130q8 6 16 0" fill="none" stroke="#2E4A00" stroke-width="3" stroke-linecap="round"/></g></g></svg><span id="ultima">Carregando a carteira…</span></button>
+  <button type="button" id="limpar" aria-label="Limpar filtros e conversa" title="Limpar filtros e conversa" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21l-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21M22 21H7M5 11l9 9"/></svg><span>Limpar</span></button>
+  <div id="fala" aria-live="polite"></div>
+  <div id="sug"></div>
+  <form id="f"><input id="campo" autocomplete="off" maxlength="200" enterkeyhint="send" placeholder="Ex.: corre max em janeiro" aria-label="Escreva para o Nexo"><button type="submit" aria-label="Enviar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+</section>
+<main id="palco" tabindex="-1"><div id="dentro"></div></main>
+<div id="aviso" role="status"></div>
+</div>
+<dialog id="ped" aria-labelledby="ped-t"></dialog>
+<script>
+/* ============================================================
+   REGRAS DA DETALHADA ATUAL
+   ------------------------------------------------------------
+   Copiadas de index.html sem mudar a conta. Mexeu na regra de
+   lá, mexa aqui também.
+   ============================================================ */
+/* ── configuração ── */
+
+const ARQUIVO_BASE = 'dados/detalhada.json';
+const IMG_PATH = '../imagens_olympikus/';
+const VERSAO_BASE = 1;
+const WORKER_URL = 'https://repasse-worker-cms.marcosrep-cms.workers.dev/';
+const CODIGO_VENDEDOR = {
+  'JORGE': '114611', 'MARIANA': '109839', 'RAFAEL': '1333497',
+  'WILLAME': '25471', 'LEANDRO': '25745', 'C M S': '25846',
+  'MARCOS (DEV)': '3616654',
+};
+const MARCADO_SAI_DA_LISTA = true;
+const ACOES_QUE_SAEM = new Set(['REPASSAR', 'OFERTA', 'CANCELAR']);
+const C = { PREP: 0, CLI: 1, MARCA: 2, FAB: 3, FIL: 4, REF: 5, COR: 6, GCI: 7, NF: 8, OC: 9, PREV: 10, CART: 11, FAT: 12, DFAT: 13,
+  // No fim de propósito: uma base publicada antes disso tem 14 campos e
+  // continua sendo lida — só fica sem o filtro de faixa.
+  FAIXA: 14,
+  // Código do líder comercial e do financeiro. O comercial é a chave que o
+  // relatório RFV usa: sem ele, cruzar as duas bases só funciona para a
+  // loja que é a própria matriz. Base antiga não tem os dois — vem
+  // `undefined`, e quem lê trata como "sem líder".
+  COMER: 15, FINAN: 16 };
+
+const APP = { base: null, dic: null, L: [], idx: null, grades: {}, acoes: {} };
+
+/* ── texto e datas ── */
+
+function normalizar(s) {
+  return String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+function formatarNumero(n) { return Number(n || 0).toLocaleString('pt-BR'); }
+function corParaArquivo(cor) { return String(cor || '').replace(/\//g, '_').trim(); }
+function diaParaBR(d) {
+  if (d == null || d < 0) return '';
+  const dt = new Date(d * 86400000);
+  return `${String(dt.getUTCDate()).padStart(2, '0')}/${String(dt.getUTCMonth() + 1).padStart(2, '0')}/${dt.getUTCFullYear()}`;
+}
+const _cacheMes = new Map();
+function diaParaMes(d) {
+  if (d == null || d < 0) return '';
+  let m = _cacheMes.get(d);
+  if (m === undefined) {
+    const dt = new Date(d * 86400000);
+    m = `${String(dt.getUTCMonth() + 1).padStart(2, '0')}/${dt.getUTCFullYear()}`;
+    _cacheMes.set(d, m);
+  }
+  return m;
+}
+function mesRef(r) { return diaParaMes(r[C.DFAT] >= 0 ? r[C.DFAT] : r[C.PREV]); }
+function dataParaDias(v) {
+  if (v == null || v === '') return -1;
+  if (v instanceof Date) return Math.floor(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate()) / 86400000);
+  if (typeof v === 'number') return Math.round(v - 25569); // serial do Excel
+  const s = String(v).trim();
+  let m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (m) return Math.floor(Date.UTC(+m[3], +m[2] - 1, +m[1]) / 86400000);
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000);
+  return -1;
+}
+function hojeEmDias() {
+  const h = new Date();
+  return Math.floor(Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) / 86400000);
+}
+
+/* ── cache do aparelho (o mesmo da Detalhada) ── */
+
+function abrirDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('detalhada', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function cacheSalvar(valor, chave = 'base') {
+  try {
+    const db = await abrirDB();
+    await new Promise((res, rej) => {
+      const t = db.transaction('kv', 'readwrite');
+      t.objectStore('kv').put(valor, chave);
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+  } catch (e) { console.warn('cache: falha ao gravar', e); }
+}
+async function cacheLer(chave = 'base') {
+  try {
+    const db = await abrirDB();
+    return await new Promise((res, rej) => {
+      const t = db.transaction('kv', 'readonly');
+      const q = t.objectStore('kv').get(chave);
+      q.onsuccess = () => res(q.result || null);
+      q.onerror = () => rej(q.error);
+    });
+  } catch (e) { console.warn('cache: falha ao ler', e); return null; }
+}
+
+/* ── servidor ── */
+
+async function chamarWorker(action, extra = {}, ms = 12000) {
+  const corta = new AbortController();
+  const t = setTimeout(() => corta.abort(), ms);
+  try {
+    const r = await fetch(WORKER_URL, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...extra }),
+      signal: corta.signal,
+    });
+    if (!r.ok) throw new Error(`worker respondeu ${r.status}`);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+async function baseDoWorker(geradoAtual) {
+  const info = await chamarWorker('getDetalhadaInfo', {}, 8000);
+  if (!info || !info.gerado) return null;              // nada publicado ainda
+  if (info.gerado === geradoAtual) return 'igual';
+
+  const base = await chamarWorker('getDetalhada', {}, 45000);
+  return (base && base.v === VERSAO_BASE && Array.isArray(base.l)) ? base : null;
+}
+
+/* ── marcadas para transferir, repassar ou cancelar ── */
+
+function chaveGci(r) { return APP.dic.cli[r[C.CLI]][0] + '|' + r[C.GCI]; }
+function keyLinha(r) {
+  return [
+    APP.dic.cli[r[C.CLI]][0],
+    r[C.GCI],
+    APP.dic.ref[r[C.REF]][0],
+    APP.dic.cor[r[C.COR]],
+  ].join('|');
+}
+let _ondeEsta = null;
+function ondeEsta() {
+  if (_ondeEsta) return _ondeEsta;
+  const gcisMarcados = new Set();
+  for (const key of Object.keys(APP.acoes)) {
+    const p = key.split('|');
+    gcisMarcados.add(p[0] + '|' + p[1]);
+  }
+  _ondeEsta = new Map();
+  if (gcisMarcados.size) {
+    for (let i = 0; i < APP.L.length; i++) {
+      const r = APP.L[i];
+      if (!gcisMarcados.has(chaveGci(r))) continue;
+      _ondeEsta.set(keyLinha(r), i);
+    }
+  }
+  return _ondeEsta;
+}
+function indicesMarcados() {
+  const fora = new Set();
+  if (!MARCADO_SAI_DA_LISTA || !APP.acoes) return fora;
+  const onde = ondeEsta();
+  for (const [key, reg] of Object.entries(APP.acoes)) {
+    if (!reg || !ACOES_QUE_SAEM.has(reg.acao)) continue;
+    if (reg.repasse && reg.repasse.arquivado) continue;
+    const i = onde.get(key);
+    if (i !== undefined) fora.add(i);
+  }
+  return fora;
+}
+
+/* ── repasses que estão chegando para o cliente ── */
+
+const REP = { itens: [], porCli: new Map(), fora: [], carregado: false, erro: '' };
+const REP_STATUS_VALE = new Set(['Pendente', 'Em análise', 'Aprovado', 'Atendido parcialmente']);
+function repAchatar(pedidos) {
+  const n = v => Number(v) || 0;
+  const out = [];
+  for (const p of Array.isArray(pedidos) ? pedidos : []) {
+    if (!p || p.archived) continue;
+    const status = String(p.status || '').trim();
+    if (!REP_STATUS_VALE.has(status)) continue;
+    const cod = String(p.clienteCodigo || p.cliente || '').trim();
+    if (!cod) continue;
+    const itens = Array.isArray(p.items) ? p.items : (Array.isArray(p.itens) ? p.itens : []);
+    for (const it of itens) {
+      const ref = String((it && (it.codigo || it.referencia)) || '').trim();
+      const cor = String((it && it.cor) || '').trim();
+      if (!ref || !cor) continue;
+      // A caixa fechada guarda a conta em packSize; o avulso já vem em pares.
+      const qtd = n(it && it.totalUnits) ||
+        (String(it && it.mode) === 'boxed'
+          ? n(it && it.amount) * (n(it && it.packSize) || 1)
+          : n(it && it.amount));
+      if (!qtd) continue;
+      out.push({
+        cliCod: cod,
+        cliNome: String(p.clienteNome || p.nomeCliente || '').trim(),
+        ref, cor,
+        desc: String((it && (it.produto || it.descricao)) || '').trim(),
+        qtd, status,
+        pedido: String(p.id || ''),
+        // O envio a fabrica e a referencia para saber se o que chegou na
+        // Detalhada veio deste repasse ou ja estava la antes.
+        enviadoEm: String(p.exportedAt || p.createdAt || ''),
+        prevFat: String((it && (it.prevFaturamento || it.prevFat)) || '').trim(),
+        vendedor: String((p.preposto && p.preposto.nome) || p.vendedor || '').trim(),
+      });
+    }
+  }
+  return out;
+}
+function repIndexar() {
+  REP.porCli = new Map();
+  REP.fora = [];
+  if (!APP.dic || !APP.dic.cli || !REP.itens.length) return;
+
+  const iCli = new Map(); APP.dic.cli.forEach(([cod], i) => iCli.set(String(cod).trim(), i));
+  const iRef = new Map(); APP.dic.ref.forEach(([ref], i) => iRef.set(String(ref).trim(), i));
+  const iCor = new Map(); APP.dic.cor.forEach((c, i) => iCor.set(String(c).trim(), i));
+
+  for (const it of REP.itens) {
+    const ci = iCli.get(it.cliCod);
+    if (ci === undefined) { REP.fora.push(it); continue; }
+    it.cli = ci;
+    // O mesmo cliente chega do Repasses escrito de varios jeitos. Vale o nome da Detalhada: e o que o vendedor ve no
+    // filtro, e sem isso a dica do selo listaria o mesmo cliente quatro vezes.
+    it.cliNome = APP.dic.cli[ci][1] || it.cliNome;
+
+    let ri = iRef.get(it.ref);
+    if (ri === undefined) {
+      ri = APP.dic.ref.length;
+      APP.dic.ref.push([it.ref, it.desc || it.ref]);
+      APP.idx.ref.push(normalizar(it.ref + ' ' + (it.desc || '')));
+      iRef.set(it.ref, ri);
+    }
+    let coi = iCor.get(it.cor);
+    if (coi === undefined) {
+      coi = APP.dic.cor.length;
+      APP.dic.cor.push(it.cor);
+      APP.idx.cor.push(normalizar(it.cor));
+      iCor.set(it.cor, coi);
+    }
+    it.refI = ri; it.corI = coi;
+    // A prev. fat. do repasse vira dia, igual a da carteira: e assim que a
+    // coluna PREV. FAT. e a ordenacao por mes sabem ler.
+    it.prevDias = dataParaDias(it.prevFat);
+
+    if (!REP.porCli.has(ci)) REP.porCli.set(ci, []);
+    REP.porCli.get(ci).push(it);
+  }
+  repMarcarEntrados();
+}
+function repMarcarEntrados() {
+  if (!APP.L || !APP.dic) return;
+  // (cliente|ref|cor) -> linhas faturadas, com a data
+  const fatPorChave = new Map();
+  for (const r of APP.L) {
+    if (!r[C.FAT]) continue;
+    const k = r[C.CLI] + '|' + r[C.REF] + '|' + r[C.COR];
+    if (!fatPorChave.has(k)) fatPorChave.set(k, []);
+    fatPorChave.get(k).push({ dia: Math.max(r[C.DFAT], r[C.PREV]), pares: r[C.FAT] });
+  }
+  // sobra de faturado por chave, para o consumo
+  const sobra = new Map();
+  const itens = REP.itens.filter(it => it.cli != null && it.refI != null && it.corI != null);
+  // do mais antigo para o mais novo: o repasse antigo e quem tem direito
+  // ao faturamento antigo
+  itens.sort((a, b) => String(a.enviadoEm).localeCompare(String(b.enviadoEm)));
+  REP.entrados = 0; REP.paresEntrados = 0;
+  for (const it of itens) {
+    it.jaEntrou = false;
+    const k = it.cli + '|' + it.refI + '|' + it.corI;
+    const linhas = fatPorChave.get(k);
+    if (!linhas) continue;
+    const env = dataParaDias((it.enviadoEm || '').slice(0, 10));
+    if (!sobra.has(k)) sobra.set(k, linhas.map(x => ({ ...x })));
+    const pool = sobra.get(k);
+    let disponivel = 0;
+    for (const l of pool) if (env < 0 || l.dia >= env) disponivel += l.pares;
+    if (disponivel < it.qtd) continue;
+    it.jaEntrou = true;
+    REP.entrados++; REP.paresEntrados += it.qtd;
+    let falta = it.qtd;
+    for (const l of pool) {
+      if (falta <= 0) break;
+      if (env >= 0 && l.dia < env) continue;
+      const usa = Math.min(l.pares, falta);
+      l.pares -= usa; falta -= usa;
+    }
+  }
+}
+let _repPrepCli = null;
+function repPrepostoDoCliente(ci) {
+  if (!_repPrepCli) {
+    _repPrepCli = new Map();
+    for (const r of APP.L) if (!_repPrepCli.has(r[C.CLI])) _repPrepCli.set(r[C.CLI], r[C.PREP]);
+  }
+  return _repPrepCli.get(ci);
+}
+
+/* ── grade dos pedidos ── */
+
+const GRADE_COL = {
+  PREPOSTO: 'Preposto', CLIENTE: 'Cliente', EBM: 'Enc.EBM', GCI: 'Enc.GCI',
+  ARTIGO: 'Artigo', DESCRICAO: 'descrição', COR: 'Cor', PREV: 'Prev.fat.',
+  GRADE: 'grade', FAIXA: 'Faixa', TOTAL: 'Total de pares',
+};
+const TAM_PAREADOS = ['33/34', '35/36', '37/38', '39/40', '41/42', '43/44', '45/46', '47/48'];
+const ehPareado = n => /^\d{2}\/\d{2}$/.test(String(n || '').trim());
+const TAM_LETRAS = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG', 'EG', 'EGG', 'U'];
+const ehLetra = n => TAM_LETRAS.includes(String(n || '').trim().toUpperCase());
+const ordTam = t => { const i = TAM_LETRAS.indexOf(String(t).trim().toUpperCase()); return i >= 0 ? i - 100 : (parseInt(String(t), 10) || 0); };
+function colunasDeTamanho(cab) {
+  return cab.map((n, i) => [String(n).trim(), i])
+            .filter(([n]) => /^\d{2}$/.test(n) || ehPareado(n) || ehLetra(n));
+}
+const FAMILIAS = {
+  corre: { rot: 'CORRE', cache: 'gradeCorre' },
+  geral: { rot: 'GERAL', cache: 'gradeGeral' },
+};
+const NOMES_FAM = Object.keys(FAMILIAS);
+function blocosDe(g) {
+  if (!g) return [];
+  if (Array.isArray(g.blocos)) return g.blocos.filter(b => b && Array.isArray(b.cab) && Array.isArray(b.l));
+  if (Array.isArray(g.cab) && Array.isArray(g.l)) return [{ aba: g.aba || '', cab: g.cab, l: g.l }];
+  return [];
+}
+const linhasDe = g => blocosDe(g).reduce((n, b) => n + b.l.length, 0);
+function acoesDaFamilia(fam) {
+  return fam === 'corre'
+    ? { info: 'getGradeCorreInfo', dado: 'getGradeCorre', arg: {} }
+    : { info: 'getGradeInfo', dado: 'getGrade', arg: { familia: fam } };
+}
+async function carregarGrade(fam) {
+  const a = acoesDaFamilia(fam);
+  try {
+    const info = await chamarWorker(a.info, a.arg, 8000);
+    const atual = APP.grades[fam] && APP.grades[fam].gerado;
+    if (info && info.gerado && info.gerado === atual) return 'igual';
+    const nova = await chamarWorker(a.dado, a.arg, 45000);
+    if (nova && linhasDe(nova)) {
+      instalarGrade(nova, fam);
+      cacheSalvar(nova, FAMILIAS[fam].cache);
+      return 'nova';
+    }
+  } catch (e) {
+    // Sem grade o app funciona igual — a coluna simplesmente nao aparece.
+    console.warn(`grade ${FAMILIAS[fam].rot}: nao consegui buscar`, e);
+  }
+  return 'falhou';
+}
+
+/* ── cópia do pedido em PDF ── */
+
+function temExtensao() {
+  return !!document.documentElement.dataset.cmsEbm;
+}
+async function rfvGarantirPdf() {
+  const pronto = () => window.jspdf && window.jspdf.jsPDF &&
+    typeof window.jspdf.jsPDF.API.autoTable === 'function';
+  if (pronto()) return true;
+  const carregar = src => new Promise((ok, nao) => {
+    const t = document.createElement('script');
+    t.src = src; t.onload = ok; t.onerror = nao;
+    document.head.appendChild(t);
+  });
+  try {
+    await carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    await carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+  } catch (e) { return false; }
+  return pronto();
+}
+const _catFotos = new Map();
+function catFoto(ref, cor, max = 1000, qualidade = 0.9) {
+  const nome = ref + '_' + corParaArquivo(cor);
+  const chave = nome + '@' + max;
+  if (_catFotos.has(chave)) return _catFotos.get(chave);
+  const pr = new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.naturalWidth * k));
+        cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const cx = cv.getContext('2d');
+        cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+        cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+        cx.drawImage(img, 0, 0, cv.width, cv.height);
+        res({ url: cv.toDataURL('image/jpeg', qualidade), w: cv.width, h: cv.height });
+      } catch (_) { res(null); }
+    };
+    img.onerror = () => res(null);
+    img.src = `${IMG_PATH}${nome}.jpg`;
+  });
+  _catFotos.set(chave, pr);
+  return pr;
+}
+const PED_CAB = ['Marca', 'Empresa', 'Preposto', 'Ped.Cliente', 'Cliente', 'Razão Social', 'CNPJ',
+  'Cidade', 'Endereço do Cliente', 'Estado', 'CEP-Logr.', 'Endereço de Entrega', 'Enc.EBM',
+  'Enc.GCI', 'Campanha Comercial', 'Cond. Pag', 'Prazo', 'Qtd Parc.', 'Tabela Preço',
+  'Desc. Global', 'Aplica Desconto', 'Antecipação', 'Dt Registro', 'Dt Desejada', 'Dt Firme',
+  'Penalização Venc.', 'Embal.Esp.', 'Adquirente', 'Tp.Enc.', 'Prev.fat.'];
+const pedVazio = v => v == null || String(v).trim() === '';
+const COND_Z = { 'A VISTA': 'Z01', '14': 'Z02', '21': 'Z03', '28': 'Z04', '35': 'Z05', '42': 'Z06',
+  '49': 'Z07', '56': 'Z08', '63': 'Z09', '70': 'Z10', '77': 'Z11', '84': 'Z12', '91': 'Z13',
+  '98': 'Z14', '105': 'Z15', '112': 'Z16', '119': 'Z17', '21/49': 'Z18', '28/56': 'Z19',
+  '35/63': 'Z20', '42/70': 'Z21', '49/77': 'Z22', '56/84': 'Z23', '63/91': 'Z24', '70/98': 'Z25',
+  '77/105': 'Z26', '84/112': 'Z27', '91/119': 'Z28', '21/49/77': 'Z29', '28/56/84': 'Z30',
+  '35/63/91': 'Z31', '42/70/98': 'Z32', '49/77/105': 'Z33', '56/84/112': 'Z34', '63/91/119': 'Z35' };
+const CAMPANHA_DESC = { CO681: 'CAMPANHA OLY +28DD', CO689: 'CAMPANHA OLY +56DD',
+  CO692: 'CAMPANHA OLY +28DD', CO693: 'CAMPANHA OLY +56DD', CO684: 'CAMPANHA UA +28DD',
+  CO690: 'CAMPANHA UA +56DD' };
+function pedCondSistema(c) {
+  const bruto = String(c['Cond. Pag'] ?? '').trim();
+  const dias = bruto || (Number(c.Prazo) === 0 && String(c['Qtd Parc.']) === '1'
+    ? 'A VISTA' : String(c.Prazo ?? '').trim());
+  if (!dias) return '';
+  const z = COND_Z[dias.replace(/\s+/g, '').toUpperCase().replace('AVISTA', 'A VISTA')];
+  const texto = dias === 'A VISTA' ? 'A VISTA' : `PRAZO ${dias} D`;
+  return z ? `${z} - ${texto}` : texto;
+}
+const pedCampanhaSistema = cod => {
+  const k = String(cod || '').trim().toUpperCase().split(/\s+/)[0];
+  return k ? (CAMPANHA_DESC[k] ? `${k} - ${CAMPANHA_DESC[k]}` : k) : '';
+};
+const PREP_EBM = {
+  '114611': 'JORGE LUIZ DAS NEVES',
+  '1333497': 'RAFAEL LIMA MOREIRA',
+  '25471': 'WILLAME ROCHA TEIXEIRA',
+  '25846': 'C M S',
+};
+const pedNomePrep = nome => {
+  const bruto = String(nome || '').trim().toUpperCase();
+  const oficial = PREPOSTO_MAP[bruto] || PORTAL_PREPOSTO[bruto] || bruto;
+  const cod = CODIGO_VENDEDOR[oficial] || '';
+  if (!cod) return String(nome || '');
+  return `${cod} - ${(PREP_EBM[cod] || oficial).slice(0, 20).trim()}`;
+};
+const pedNum = n => (Number(n) || 0).toLocaleString('en-US',
+  { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let _pedBase = null;
+function dadosDaBase() {
+  if (_pedBase) return _pedBase;
+  const cart = new Map();    // gci|artigo|COR -> pares em carteira
+  for (const r of APP.L) {
+    const ref = APP.dic.ref[r[C.REF]];
+    if (!ref) continue;
+    const gci = String(r[C.GCI] || '').trim();
+    if (!gci) continue;
+    const cor = String(APP.dic.cor[r[C.COR]] || '').toUpperCase();
+    const ki = `${gci}|${ref[0]}|${cor}`;
+    cart.set(ki, (cart.get(ki) || 0) + (Number(r[C.CART]) || 0));
+  }
+  _pedBase = { cart };
+  return _pedBase;
+}
+/* Diferente do index.html: lá, o mesmo artigo e cor em duas grades recebe o
+   saldo inteiro em cada linha, e o total dobra. Aqui o saldo é repartido entre
+   as linhas, sem passar dos pares de cada uma. Se faturou só parte, a base não
+   diz de qual grade saiu: a linha fica marcada e os tamanhos saem em branco. */
+function repartirSaldo(P) {
+  const g = new Map();
+  for (const it of P.itens.values()) {
+    if (it.saldo == null) continue;
+    const k = it.artigo + '|' + it.cor.toUpperCase();
+    if (g.has(k)) g.get(k).push(it); else g.set(k, [it]);
+  }
+  for (const l of g.values()) {
+    let resta = Math.max(0, l[0].saldo);
+    const parcial = resta > 0 && resta < l.reduce((s, it) => s + it.pares, 0);
+    for (const it of l) { it.saldo = Math.min(resta, it.pares); resta -= it.saldo; it.parcial = parcial; }
+  }
+}
+let _pedIdx = null;
+function indicePedidos() {
+  if (_pedIdx) return _pedIdx;
+  const porGci = new Map();
+  const { cart } = dadosDaBase();
+  // A CORRE primeiro: item repetido nas duas planilhas vale pela dela,
+  // como em indiceGrade().
+  for (const fam of NOMES_FAM) {
+    for (const bloco of blocosDe(APP.grades[fam])) {
+      const cab = bloco.cab || [];
+      const ix = {};
+      cab.forEach((c, i) => { ix[String(c).trim()] = i; });
+      const tams = colunasDeTamanho(cab);
+      for (const l of bloco.l) {
+        const v = c => (ix[c] != null ? l[ix[c]] : undefined);
+        const gci = String(v(GRADE_COL.GCI) ?? '').trim();
+        if (!gci) continue;
+        let P = porGci.get(gci);
+        if (!P) porGci.set(gci, P = { gci, cab: {}, itens: new Map(), fam });
+        for (const c of PED_CAB) {
+          const x = v(c);
+          if (pedVazio(P.cab[c]) && !pedVazio(x)) P.cab[c] = x;
+        }
+        const artigo = String(v(GRADE_COL.ARTIGO) ?? '').trim();
+        const cor = String(v(GRADE_COL.COR) ?? '').trim();
+        const k = [artigo, cor, v(GRADE_COL.GRADE), v(GRADE_COL.FAIXA)]
+          .map(x => String(x ?? '').trim()).join('|');
+        if (P.fam !== fam && P.itens.has(k)) continue;
+        const it = P.itens.get(k) || {
+          artigo, cor,
+          desc: String(v(GRADE_COL.DESCRICAO) ?? '').trim(),
+          grade: String(v(GRADE_COL.GRADE) ?? '').trim(),
+          faixa: String(v(GRADE_COL.FAIXA) ?? '').trim(),
+          /* A Subfamília do EBM é o uso do produto (CAMINHADA, CORRIDA,
+             CASUAL, 24/7) e vem do cadastro. A FAIXA daqui é outra coisa:
+             segmentação (CONF_FEM, CLASSICOS, CORRE). Medido em 01/12/2026
+             sobre 56 artigos de pedidos reais: só 8 coincidiam. Então a
+             coluna fica VAZIA, por decisão dele - papel em branco não
+             mente. Para preenchê-la é preciso o segmento do catálogo, que
+             é o que o Nexo usa. */
+          sub: '',
+          /* null = a base não conhece este item (pedido antigo, que já saiu
+             da Detalhada): aí o saldo volta a ser a encomenda, como no Nexo. */
+          saldo: cart.has(`${gci}|${artigo}|${cor.toUpperCase()}`)
+            ? cart.get(`${gci}|${artigo}|${cor.toUpperCase()}`) : null,
+          preco: Number(v('Preço')) || 0, tam: {}, pares: 0, total: 0,
+        };
+        for (const [t, i] of tams) { const q = Number(l[i]) || 0; if (q) it.tam[t] = (it.tam[t] || 0) + q; }
+        it.pares += Number(v(GRADE_COL.TOTAL)) || 0;
+        it.total += Number(v('Total Preço')) || 0;
+        // O "Preço" da planilha nem sempre é o do par: o par sai do total
+        // dividido pelos pares, que fecha sempre.
+        if (it.pares && it.total) it.preco = Math.round(it.total / it.pares * 100) / 100;
+        P.itens.set(k, it);
+      }
+    }
+  }
+  for (const P of porGci.values()) repartirSaldo(P);
+  _pedIdx = porGci;
+  return porGci;
+}
+const pedTemDetalhe = gci => indicePedidos().has(String(gci).trim());
+function baixarArquivo(blob, nome) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+}
+async function pdfCopiaPedido(gcis, nomeArq, diz) {
+  if (!(await rfvGarantirPdf())) throw new Error('não consegui carregar o gerador de PDF');
+  const idx = indicePedidos();
+  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const W = 297, ML = 5.5, MR = 291.5, agora = new Date();
+  const carimbo = `${agora.toLocaleDateString('pt-BR')} ${agora.toLocaleTimeString('pt-BR')}`;
+  const T = (txt, x, y, o = {}) => {
+    doc.setFont('helvetica', o.b ? 'bold' : 'normal');
+    doc.setFontSize(o.s || 7.5);
+    doc.text(String(txt ?? ''), x, y, o.r ? { align: 'right' } : o.c ? { align: 'center' } : undefined);
+  };
+  const L = (x1, y1, x2, y2, w = 0.2) => { doc.setLineWidth(w); doc.line(x1, y1, x2, y2); };
+  let paginas = 0;
+
+  for (let n = 0; n < gcis.length; n++) {
+    const P = idx.get(String(gcis[n]).trim());
+    if (!P) continue;
+    diz && await diz(`Montando o pedido ${n + 1} de ${gcis.length}…`);
+    if (paginas) doc.addPage();
+    paginas++;
+    const c = P.cab, v = k => (pedVazio(c[k]) ? '' : String(c[k]));
+    doc.setTextColor(0, 0, 0); doc.setDrawColor(0, 0, 0);
+    T('VULCANOR', ML, 7, { s: 7.5 }); T(carimbo, MR, 7, { s: 7.5, r: true });
+    T('Pedido', W / 2, 14, { b: true, s: 15, c: true }); L(ML, 16, MR, 16, 0.5);
+
+    const faixas = [17.1, 25.4, 34.3, 43.0, 52.1];
+    doc.setLineWidth(0.2); doc.rect(ML, faixas[0], MR - ML, faixas[4] - faixas[0]);
+    for (const y of faixas.slice(1, 4)) L(ML, y, MR, y);
+    const linhasCab = [
+      [[5.5, 'Cliente (Código - Razão Social)', `${v('Cliente')} - ${v('Razão Social')}`.slice(0, 36)],
+        [63, 'Endereço do Cliente', v('Endereço do Cliente').slice(0, 40)], [143.5, 'CNPJ', v('CNPJ')],
+        [169, 'Penalização Venc.', v('Penalização Venc.')], [199, 'Empresa', v('Empresa')],
+        [216, 'Tp.Enc.', v('Tp.Enc.')], [233, 'Enc.GCI', v('Enc.GCI')], [252, 'Enc.EBM', v('Enc.EBM')],
+        [270.5, 'Embal.Esp.', v('Embal.Esp.')]],
+      [[5.5, 'Cidade', v('Cidade')], [63, 'Estado', v('Estado')], [79.3, 'CEP-Logr.', v('CEP-Logr.')],
+        [104, 'Endereço de Entrega', v('Endereço de Entrega').slice(0, 40)],
+        [169, 'Campanha Comercial', pedCampanhaSistema(v('Campanha Comercial'))],
+        [233, 'Antecipação', v('Antecipação')], [252, 'Dt Desejada', v('Dt Desejada')],
+        [270.5, 'Ped.Cliente', v('Ped.Cliente')]],
+      [[5.5, 'PREPOSTO', pedNomePrep(c.Preposto)], [63, 'Tabela Preço', v('Tabela Preço')],
+        [93.7, 'Cond. Pag.', pedCondSistema(c)], [129, 'Qtd Parc.', v('Qtd Parc.'), 145.5],
+        [149.7, 'Prazo', v('Prazo'), 156.9], [158.8, 'Prev.', v('Prev.fat.')],
+        [178, 'Desc. Global', v('Desc. Global'), 195.4], [197, 'Dt Registro', v('Dt Registro')],
+        [230, 'Dt Firme', v('Dt Firme')], [252, 'Aplica Desconto', v('Aplica Desconto')]],
+      [[5.5, 'Adquirente', v('Adquirente')]],
+    ];
+    linhasCab.forEach((fx, i) => {
+      const yR = faixas[i] + 2.8, yV = faixas[i] + 6.8;
+      fx.forEach(([x, rot, val, xd], j) => {
+        if (j > 0) L(x - 1, faixas[i], x - 1, faixas[i + 1]);
+        T(rot, x, yR, { b: true, s: 7.5 });
+        if (xd) T(val, xd, yV, { s: 7.5, r: true }); else T(val, x, yV, { s: 7.5 });
+      });
+    });
+    T('Endereço:', 95, faixas[3] + 6.8, { s: 7.5 });
+    L(ML, 53, MR, 53, 0.5);
+
+    T('Itens do Pedido', ML, 57, { b: true, s: 10.5 });
+    const yh = 59.3;
+    T('Item Família', ML, yh, { b: true, s: 5.6 }); T('Subfamília', 27.9, yh, { b: true, s: 5.6 });
+    T('Artigo', 40.2, yh, { b: true, s: 5.6 }); T('Cor', 79.3, yh, { b: true, s: 5.6 });
+    T('Grade', 91.9, yh, { b: true, s: 5.6 }); T('Faixa', 114.3, yh, { b: true, s: 5.6 });
+    T('% Desc', 127, yh - 2.2, { b: true, s: 5.6 }); T('Coleção', 126.6, yh, { b: true, s: 5.6 });
+    T('% Desc', 139.5, yh - 2.2, { b: true, s: 5.6 }); T('Campanha', 138.6, yh, { b: true, s: 5.6 });
+    T('Total', MR, yh, { b: true, s: 5.6, r: true });
+    L(ML, 60.3, MR, 60.3, 0.2);
+
+    let y = 64, item = 0, totEnc = 0, totPreco = 0, totSaldo = 0;
+    const marca = /UA|UNDER/i.test(v('Marca')) ? 'UNDER ARMOUR' : 'OLYMPIKUS';
+    for (const it of P.itens.values()) {
+      if (y > 178) { doc.addPage(); T('Itens do Pedido (continuação)', ML, 12, { b: true, s: 10.5 }); y = 18; }
+      item++;
+      const foto = await catFoto(it.artigo, it.cor, 600, 0.92);
+      T(String(item), ML, y, { s: 6 }); T(marca, 9.1, y, { s: 6 });
+      T(String(it.sub || '').toUpperCase().slice(0, 8), 27.9, y, { s: 6 });
+      T(`${it.artigo} / ${it.desc}`.slice(0, 30), 40.2, y, { s: 6 });
+      T(it.cor, 79.3, y, { s: 6 });
+      const caixa = Object.values(it.tam).length && it.grade
+        ? `${it.grade} = ${String(it.grade).split('').reduce((s, d) => s + Number(d), 0)}` : it.grade;
+      T(caixa, 91.9, y, { s: 6 }); T(it.faixa.replace(/[–-]/, ' - '), 114.3, y, { s: 6 });
+
+      const tams = Object.keys(it.tam).sort((a, b) => ordTam(a) - ordTam(b));
+      const x0 = 160, dx = tams.length > 12 ? 6.6 : 7.8, xs = tams.map((_, i) => x0 + i * dx);
+      tams.forEach((t, i) => T(t, xs[i], y, { s: 6, r: true }));
+      const rotX = 140.8, linhaFim = MR, ys = [y + 3.4, y + 7, y + 10.4];
+      /* O saldo: igual à encomenda enquanto nada foi faturado, zerado
+         quando tudo saiu. Faturamento PARCIAL a base só sabe no total, não
+         por tamanho - então o total vai certo e os tamanhos ficam em
+         branco. Melhor um espaço vazio do que um número inventado. */
+      const temSaldo = it.saldo != null;
+      const saldoTot = temSaldo ? it.saldo : it.pares;
+      const saldoCheio = !temSaldo || !it.parcial && it.saldo >= it.pares;
+      const saldoZero = temSaldo && !it.parcial && it.saldo <= 0;
+      const porTamanho = t => (saldoCheio ? it.tam[t] : saldoZero ? 0 : '');
+      [['Encomendada', t => it.tam[t], it.pares],
+        ['Preço', () => pedNum(it.preco), pedNum(it.total)],
+        ['Saldo', porTamanho, saldoTot]].forEach(([rot, f, tot], i) => {
+        T(rot, rotX, ys[i], { s: 6 });
+        tams.forEach((t, j) => T(f(t), xs[j], ys[i], { s: 6, r: true }));
+        T(typeof tot === 'number' ? formatarNumero(tot).replace(/\./g, ',') : tot,
+          linhaFim, ys[i], { s: 6, r: true });
+        L(rotX - 1, ys[i] + 1.1, linhaFim, ys[i] + 1.1, 0.1);
+      });
+      if (foto && foto.url) {
+        const k = Math.min(18 / foto.w, 8.5 / foto.h);
+        doc.addImage(foto.url, 'JPEG', 76.5 + (18 - foto.w * k) / 2,
+          y + 2 + (8.5 - foto.h * k) / 2, foto.w * k, foto.h * k);
+      }
+      totEnc += it.pares; totPreco += it.total;
+      totSaldo += (it.saldo != null ? it.saldo : it.pares);
+      y += 14.5;
+      L(ML, y - 2.6, MR, y - 2.6, 0.2);
+    }
+
+    T('Observação :', ML, y + 1, { s: 6 });
+    [['Total Encomendada', formatarNumero(totEnc).replace(/\./g, ',')],
+      ['Total Preço', pedNum(totPreco)],
+      ['Total Saldo', formatarNumero(totSaldo).replace(/\./g, ',')]].forEach(([rot, val], i) => {
+      T(rot, 247.5, y + 1 + i * 3, { s: 6 }); T(val, MR, y + 1 + i * 3, { s: 6, r: true });
+    });
+
+    // Notas fiscais vêm da base; anulações só o cabeçalho, como no sistema.
+    const yn = y + 13;
+    T('Notas Fiscais', ML, yn, { b: true, s: 10.5 }); T('Anulações', 152.4, yn, { b: true, s: 10.5 });
+    T('Núm. Nota Fiscal', ML, yn + 2.7, { b: true, s: 5.6 });
+    T('Data Emissão', 22.4, yn + 2.7, { b: true, s: 5.6 });
+    T('Valor da Nota', 41.1, yn + 2.7, { b: true, s: 5.6 });
+    T('Artigo', 152.4, yn + 2.7, { b: true, s: 5.6 }); T('Cor', 166, yn + 2.7, { b: true, s: 5.6 });
+    T('Data Anulação', 182.8, yn + 2.7, { b: true, s: 5.6 });
+    T('Valor Anulação', 197, yn + 2.7, { b: true, s: 5.6 });
+    T('Bloqueios', 213.7, yn + 2.7, { b: true, s: 5.6 });
+    L(ML, yn + 3.8, 150, yn + 3.8, 0.4); L(151, yn - 4, 151, yn + 3.8, 0.2);
+    L(152.4, yn + 4.2, MR, yn + 4.2, 0.4);
+    const nfs = new Map();
+    for (const r of APP.L) {
+      if (String(r[C.GCI]) !== String(P.gci)) continue;
+      if (!r[C.NF] || !(r[C.FAT] > 0)) continue;
+      const k = String(r[C.NF]);
+      if (!nfs.has(k)) nfs.set(k, r[C.DFAT]);
+    }
+    [...nfs.entries()].forEach(([nfn, d], i) => {
+      T(nfn, ML, yn + 7.5 + i * 3, { s: 6 });
+      T(d >= 0 ? diaParaBR(d) : '', 22.4, yn + 7.5 + i * 3, { s: 6 });
+    });
+  }
+
+  if (!paginas) throw new Error('nenhum desses pedidos tem os detalhes');
+  const total = doc.getNumberOfPages();
+  for (let i = 1; i <= total; i++) {
+    doc.setPage(i);
+    L(ML, 202, MR, 202, 0.2);
+    T('ClienteEncomenda', ML, 205, { s: 6.5 });
+    T(`Página ${i} de${total}`, MR, 205, { s: 6.5, r: true });
+  }
+  const limpo = String(nomeArq || 'Pedido').replace(/[\\/:*?"<>|]/g, '').trim();
+  return { blob: doc.output('blob'), nome: `${limpo}.pdf` };
+}
+
+/* ============================================================
+   A CARTEIRA NA MÃO DA TELA
+   ============================================================ */
+const $ = s => document.querySelector(s), fmt = n => Number(n || 0).toLocaleString('pt-BR');
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pl = (n, a, b) => fmt(n) + ' ' + (n == 1 ? a : b);
+const ord = m => m ? +(m.slice(3) + m.slice(0, 2)) : 999999;
+const nMes = m => +m.slice(3) * 12 + +m.slice(0, 2) - 1;
+const somaMes = (m, d) => { const n = nMes(m) + d; return String(n % 12 + 1).padStart(2, '0') + '/' + Math.floor(n / 12); };
+const mes = m => m ? NM[+m.slice(0, 2) - 1] : 'Sem data';
+const mesA = m => mes(m) + (!m || m.slice(3) == ATUAL.slice(3) ? '' : ' de ' + m.slice(3));
+const gente = n => n == 'C M S' ? 'CMS' : n.replace(/\s*\(.*\)/, '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+
+let ATUAL = diaParaMes(hojeEmDias());
+let LIN = [], REPS = new Map(), NUM = { gci: new Set(), cod: new Set(), ref: new Map() };
+let EU = null;          // { nome, papel } de quem entrou
+let DONO = '';          // de quem é a carteira aberta; '' = todos
+const CHAVE_DONO = 'detalhada.nova.carteira';
+const vendedores = () => APP.dic ? [...APP.dic.prep].sort((a, b) => gente(a).localeCompare(gente(b), 'pt-BR')) : [];
+const apelidos = v => { const a = [no(v)]; if (v == 'C M S') a.push('cms'); for (const [k, o] of [...Object.entries(PORTAL_PREPOSTO), ...Object.entries(PREPOSTO_MAP)]) if (o == v && no(k).length > 2 && !a.includes(no(k))) a.push(no(k)); return a; };
+
+/* As linhas da carteira escolhida, já com nome. Vendedor nunca passa daqui
+   com linha de outro: a trava é pelo papel, não pela escolha do topo. */
+function montar() {
+  const dono = EU.papel === 'admin' ? DONO : EU.nome, ip = dono ? APP.dic.prep.indexOf(dono) : -1;
+  const saem = indicesMarcados(), dic = APP.dic;
+  if (!GRUPOS.size) montarGrupos();
+  const nomePro = dic.ref.map(([ref, d]) => String(d || ref).replace(/\s+/g, ' ').trim());
+  LIN = []; NUM = { gci: new Set(), cod: new Set(), ref: new Map() }; VIVOS = new Map(); IDS = new Map();
+  APP.L.forEach((r, i) => {
+    if ((dono && r[C.PREP] !== ip) || saem.has(i)) return;
+    const cod = String(dic.cli[r[C.CLI]][0]).trim(), g = GDECOD.get(cod), b = { cod, g, cli: nomeDe(g), ref: dic.ref[r[C.REF]][0], pro: nomePro[r[C.REF]], cor: dic.cor[r[C.COR]] || '', gci: r[C.GCI] || '' };
+    if (r[C.CART]) LIN.push({ ...b, sit: 'cart', p: r[C.CART], m: diaParaMes(r[C.PREV]) });
+    if (r[C.FAT]) LIN.push({ ...b, sit: 'fat', p: r[C.FAT], m: mesRef(r) });
+    if (!r[C.CART] && !r[C.FAT]) return;
+    if (r[C.GCI]) NUM.gci.add(String(r[C.GCI]));
+    if (!NUM.cod.has(cod)) {
+      NUM.cod.add(cod);
+      if (!VIVOS.has(g)) { VIVOS.set(g, []); IDS.set(b.cli, [...(IDS.get(b.cli) || []), g]); }
+      VIVOS.get(g).push(cod);
+    }
+    NUM.ref.set(String(b.ref).trim(), b.pro);
+  });
+  arrumarCidades();
+  indexarNomes();
+  montarRepasses();
+}
+/* Repasse a caminho, pelo código da loja. Nunca soma com a carteira. */
+function montarRepasses() {
+  REPS = new Map();
+  if (!REP.carregado || !APP.dic) return;
+  const dono = EU.papel === 'admin' ? DONO : EU.nome, ip = dono ? APP.dic.prep.indexOf(dono) : -1;
+  for (const [ci, itens] of REP.porCli) {
+    if (dono && repPrepostoDoCliente(ci) !== ip) continue;
+    const cod = String(APP.dic.cli[ci][0]).trim();
+    for (const it of itens) {
+      if (it.jaEntrou || it.refI === undefined || it.corI === undefined) continue;
+      if (!REPS.has(cod)) REPS.set(cod, []);
+      const l = REPS.get(cod), pro = String(APP.dic.ref[it.refI][1] || it.ref).replace(/\s+/g, ' ').trim(), m = diaParaMes(it.prevDias);
+      const igual = l.find(x => x.ref == it.ref && x.cor == it.cor && x.m == m && x.st == it.status);
+      if (igual) igual.p += it.qtd; else l.push({ cod, ref: it.ref, cor: it.cor, pro, p: it.qtd, m, st: it.status });
+    }
+  }
+}
+/* repasse do que está à vista: a loja, a rede inteira ou só as lojas da cidade */
+const repDe = s => (s.loja ? [s.loja] : (GRUPOS.get(s.cli) || { cods: [] }).cods.filter(c => !s.cid || cidDe(c) == s.cid)).flatMap(c => REPS.get(c) || []).filter(x => casaPro(x, s.pro));
+
+/* mês sem ano: o que existe na carteira mais perto de hoje */
+function acharMes(x, sit) {
+  if (x.m) return x.m;
+  const mm = String(x.n).padStart(2, '0');
+  if (x.ano) return mm + '/' + x.ano;
+  const a = nMes(ATUAL), longe = m => Math.abs(nMes(m) - a) - (nMes(m) >= a ? .5 : 0);
+  const tem = [...new Set(LIN.filter(r => r.sit == (sit == 'fat' ? 'fat' : 'cart') && r.m.slice(0, 2) == mm).map(r => r.m))].sort((p, q) => longe(p) - longe(q));
+  if (tem.length) return tem[0];
+  const ano = +ATUAL.slice(3), passou = +mm < +ATUAL.slice(0, 2);
+  return mm + '/' + (sit == 'fat' ? (+mm > +ATUAL.slice(0, 2) ? ano - 1 : ano) : passou ? ano + 1 : ano);
+}
+
+/* ============================================================
+   NOMES — aceita pedaço, acento, letra trocada e som parecido
+   ============================================================ */
+const no = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const guarda = f => { const m = new Map(); return x => { let v = m.get(x); if (v === undefined) { if (m.size > 20000) m.clear(); m.set(x, v = f(x)); } return v; }; };
+const som = guarda(w => no(w).replace(/ph/g, 'f').replace(/ch|sh/g, 'x').replace(/ss|sc(?=[ei])|c(?=[ei])|z/g, 's').replace(/qu|k|q/g, 'c').replace(/y/g, 'i').replace(/w/g, 'v').replace(/g(?=[ei])/g, 'j').replace(/h/g, '').replace(/n(?=[pb])|n$/g, 'm').replace(/l(?=[^aeiou]|$)/g, 'u').replace(/(.)\1+/g, '$1'));
+/* quantas letras separam duas palavras (trocar vizinhas conta como uma) */
+function dist(a, b) {
+  const n = b.length;
+  let p2 = [], p1 = Array.from({ length: n + 1 }, (_, j) => j), at = [];
+  for (let i = 1; i <= a.length; i++) {
+    at[0] = i;
+    for (let j = 1; j <= n; j++) {
+      let v = Math.min(p1[j] + 1, at[j - 1] + 1, p1[j - 1] + (a[i - 1] != b[j - 1]));
+      if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+      at[j] = v;
+    }
+    [p2, p1, at] = [p1, at, p2];
+  }
+  return p1[n];
+}
+/* 0 a 1: quanto a palavra escrita parece com a palavra do nome */
+function parece(w, k) {
+  if (w == k) return 1;
+  const n = Math.min(w.length, k.length);
+  if (n < 3) return 0;
+  const sw = som(w), sk = som(k);
+  if (w.length > 3 && sw == sk) return .95;
+  if (w.length > 3 && k.startsWith(w)) return .9;
+  if (n < 4) return 0;
+  // tamanhos longe demais: nem a melhor conta chegaria ao mínimo
+  const M = Math.max(w.length, k.length);
+  if (Math.min(Math.abs(w.length - k.length), Math.abs(sw.length - sk.length)) > Math.max(2, .4 * M)) return 0;
+  const d = Math.min(dist(w, k), dist(sw, sk));
+  if (d <= (n > 7 ? 2 : 1)) return .9 - .08 * d - (n < 6 ? .2 : 0);
+  const r = 1 - d / M;
+  return r >= .6 ? r * .8 : 0;
+}
+/* palavras do pedido, que não são nome de ninguém */
+const FALA = new Set('a o as os e de da do das dos em no na nos nas um uma p pra para pro por com c sem ver veja mostra mostrar mostre abre abra abrir quero queria quer me eu meu minha meus minhas quanto quantos quantas qual quais q que tem tenho tinha ta esta estao falta faltam pares par cliente clientes produto produtos pedido pedidos encomenda encomendas item itens gci ebm codigo cod mes meses ano esse este nesse neste desse dele dela deles delas agora so tambem tira hoje vem passado ultimo proximo ja saiu tudo todo todos toda todas inicio comecar limpa limpar carteira inteira vendedor vendedora vendedores resumo grafico compara compare comparar comparado comparacao faturar faturou faturei faturado faturados faturada faturadas faturamos fatura faturamento atrasado atrasados atrasada atrasadas atraso atrasos quem maior maiores mais ai la oi ola nexo favor entre ate vai vou vc voce'.split(' '));
+const LIGA = new Set('a o as os e de da do das dos em no na nos nas p pra para pro por com c'.split(' '));
+const GEN = new Set('casa loja lojas calcados calcado sport sports esporte esportes moda modas magazine shoes center show comercio atacado confeccoes variedades me ltda'.split(' '));
+
+/* palavra comum, também quando escrita com erro ("modsa", "calcadso") */
+let comuns = new Map();
+const comum = w => {
+  let v = comuns.get(w);
+  if (v === undefined) comuns.set(w, v = GEN.has(w) || w.length > 4 && !NOME.palavra.has(w) && [...GEN].some(g => g.length > 4 && parece(w, g) >= .8));
+  return v;
+};
+
+/* O nome já quebrado em palavras. Os pares vizinhos também valem colados:
+   quem escreve o nome sem o espaço, e ainda com erro, acha do mesmo jeito. */
+const partes = guarda(nome => {
+  const tk = no(nome).split(' ');
+  const duplas = tk.slice(1).map((t, i) => tk[i] + t).filter(t => t.length > 4);
+  return { tk, tudo: [...tk, ...duplas], j: tk.join('') };
+});
+/* nota de 0 a 1 de um nome para as palavras escritas; palavra comum ("casa", "sports") pesa pouco */
+let vistas = new Map();   // palavra escrita → (palavra do nome → nota): os nomes repetem muito
+const pareceV = (w, k) => { let m = vistas.get(w); if (!m) { if (vistas.size > 60) vistas.clear(); vistas.set(w, m = new Map()); } let v = m.get(k); if (v === undefined) m.set(k, v = parece(w, k)); return v; };
+function nota(ws, nome) {
+  const { tk, tudo, j: i } = partes(nome);
+  let s = 0, p = 0;
+  for (const w of ws) {
+    const k = comum(w) ? .15 : 1;
+    p += k;
+    let m = 0;
+    for (const t of (w.length > 4 ? tudo : tk)) { const v = pareceV(w, t); if (v > m) { m = v; if (v == 1) break; } }
+    s += k * m;
+  }
+  let v = s / p;
+  const j = ws.join('');
+  if (j.length > 4) v = Math.max(v, j == i ? 1 : parece(j, i));
+  return v;
+}
+function busca(ws, lista) {
+  const uteis = ws.filter(w => !comum(w)), dito = ws.join(' ');
+  return lista.map(n => ({ n, v: nota(ws, n), i: no(n) == dito }))
+    .filter(x => x.v >= .45 && (uteis.length || x.i || ws.every(w => partes(x.n).tk.some(k => pareceV(w, k) >= .8))))
+    .sort((a, b) => b.i - a.i || b.v - a.v || a.n.length - b.n.length);
+}
+
+/* ============================================================
+   ENTENDER O PEDIDO — por regras, sem IA e sem custo
+   ============================================================ */
+let CLIS = [], PROS = [], NOME = { cli: new Map(), pro: new Map(), ini: new Map(), palavra: new Set() };
+function indexarNomes() {
+  CLIS = [...new Set(LIN.map(r => r.cli))]; PROS = [...new Set(LIN.map(r => r.pro))];
+  NOME = { cli: new Map(CLIS.map(c => [no(c), c])), pro: new Map(PROS.map(c => [no(c), c])), ini: new Map(), palavra: new Set() };
+  // todo começo de nome de produto: "corre", "corre max", "corre max 2"
+  for (const x of PROS) { const t = no(x).split(' '); for (let k = 1; k <= t.length; k++) NOME.ini.set(t.slice(0, k).join(' '), k); }
+  for (const c of CLIS) for (const t of partes(c).tk) NOME.palavra.add(t);
+  comuns = new Map();
+}
+const miudo = w => FALA.has(w) || GEN.has(w) || w.length < 2;
+/* o trecho mais comprido do pedido que é, letra por letra, um nome da lista */
+function trecho(T, serve) {
+  for (let k = T.length; k > 0; k--) for (let i = 0; i + k <= T.length; i++) {
+    const f = T.slice(i, i + k);
+    if (f.includes(null)) continue;
+    const v = serve(f.join(' '), f, i, k);
+    if (v) return { v, i, k };
+  }
+  return null;
+}
+const achaCli = T => trecho(T, (f, a, i, k) => {
+  const n = NOME.cli.get(f);
+  // nome feito só de palavra comum ("casa", "modas") vale se for o assunto do pedido
+  if (!n || (a.every(miudo) && !(k > 1 && f.length > 6 && a.some(w => GEN.has(w))) && T.some((w, j) => w && (j < i || j >= i + k) && !FALA.has(w)))) return null;
+  return n;
+});
+const achaPro = T => trecho(T, (f, a) => {
+  if (f.length < 3 || a.every(w => FALA.has(w))) return null;
+  if (NOME.pro.has(f) && NOME.ini.get(f)) return [...NOME.ini.keys()].some(x => x.startsWith(f + ' ')) ? f + '*' : NOME.pro.get(f);
+  return NOME.ini.has(f) && (a.length > 1 || !NOME.palavra.has(f)) ? f + '*' : null;
+});
+const tiraTrecho = (T, x) => T.map((w, i) => i >= x.i && i < x.i + x.k ? null : w);
+
+const NM = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const NMN = NM.map(no);
+/* os meses escritos: { n: 3, ano: 2027 } — sem ano, quem resolve é acharMes() */
+function mesesDoTexto(T) {
+  const out = [];
+  for (let i = 0; i < T.length; i++) {
+    const w = T[i];
+    if (!w) continue;
+    let n = NMN.findIndex(m => m == w || m.slice(0, 3) == w) + 1, fim = i;
+    if (!n && w.length > 4 && !NOME.palavra.has(w)) n = NMN.findIndex(m => m.length > 4 && dist(m, w) == 1) + 1;
+    if (!n && /^(0?[1-9]|1[0-2])$/.test(w) && /^20\d\d$/.test(T[i + 1] || '')) n = +w;
+    if (!n) continue;
+    const j = T[i + 1] == 'de' ? i + 2 : i + 1, a = /^(20)?(\d\d)$/.exec(T[j] || '');
+    let ano = null;
+    if (a && +a[2] > 19) { ano = 2000 + +a[2]; fim = j; }
+    out.push({ n, ano });
+    for (let k = i; k <= fim; k++) T[k] = null;
+    i = fim;
+  }
+  return out;
+}
+
+/* o que um número pode ser, só entre o que está na carteira aberta */
+function numerosDe(g) {
+  const l = [];
+  if (NUM.cod.has(g)) l.push({ t: 'loja', n: g });
+  if (NUM.gci.has(g)) l.push({ t: 'gci', n: g });
+  if ([...(extraDaGrade().gcis.get(g) || [])].some(x => NUM.gci.has(x))) l.push({ t: 'ebm', n: g });
+  if (NUM.ref.has(g)) l.push({ t: 'pro', n: NUM.ref.get(g) });
+  return l;
+}
+function entende(txt) {
+  let T = no(txt).split(' ').filter(Boolean);
+  const p = {};
+  // cliente e produto escritos certo; se os dois disputam a mesma palavra, vale o trecho maior
+  let ci = achaCli(T), pe = achaPro(T);
+  if (ci && pe && ci.i < pe.i + pe.k && pe.i < ci.i + ci.k) {
+    if (pe.k > ci.k) ci = achaCli(tiraTrecho(T, pe)); else pe = achaPro(tiraTrecho(T, ci));
+  }
+  if (ci) { p.cli = ci.v; T = tiraTrecho(T, ci); }
+  if (pe) { p.pro = pe.v; T = tiraTrecho(T, pe); }
+  let ms = mesesDoTexto(T);
+  const t = ' ' + T.map(w => w || '|').join(' ') + ' ', tem = r => r.test(t);
+  if (tem(/ (mes que vem|proximo mes) /)) ms = [{ m: somaMes(ATUAL, 1) }];
+  else if (tem(/ (mes passado|ultimo mes) /)) ms = [{ m: somaMes(ATUAL, -1) }];
+  else if (tem(/ (esse|este|nesse|neste|desse|deste|do) mes /)) ms = [{ m: ATUAL }, ...ms];
+  if (ms.length > 1) p.cmp = ms.slice(0, 2);
+  else if (tem(/ compar/)) p.cmp = [{ m: ATUAL }, ms[0] || { m: somaMes(ATUAL, 1) }];
+  else if (ms.length) p.mes = ms[0];
+  if (tem(/ atras/)) p.sit = 'atras';
+  else if (tem(/ (faturou|faturei|faturad\w*|faturamos|faturamento|ja fatur\w*|saiu) /)) p.sit = 'fat';
+  else if (tem(/ (faturar|carteira|falta|faltam) /)) p.sit = 'cart';
+  if (tem(/ (resumo|por mes|mes a mes|meses|grafico) /)) p.modo = 'resumo';
+  else if (tem(/ (por produto|produtos|que produto) /)) p.modo = 'produto';
+  else if (tem(/ (por cliente|clientes|quem tem) /)) p.modo = 'cliente';
+  if (tem(/ (tudo|inicio|comecar|limpa|limpar|carteira inteira|carteira toda|toda carteira|toda a carteira) /)) p.limpa = 1;
+
+  // número: GCI, código do cliente ou referência do produto
+  for (let i = 0; i < T.length; i++) if (T[i] && /^\d{3,}$/.test(T[i])) {
+    const g = T[i], antes = T.slice(Math.max(0, i - 2), i).filter(w => w && !LIGA.has(w)).pop() || '';
+    const pede = /^(cliente|codigo|cod|loja)$/.test(antes) ? 'loja' : /^(ebm|gci)$/.test(antes) ? antes : /^(ref|referencia|produto)$/.test(antes) ? 'pro' : '';
+    const l = numerosDe(g).filter(o => !pede || o.t == pede);
+    if (l.length == 1) p[l[0].t] = l[0].n;
+    else if (l.length) p.numeros = { dito: g, l };
+    else if (!pede && NOME.palavra.has(g)) continue;   // número que faz parte do nome
+    else p.nada = (pede && pede != 'pro' ? { loja: 'código ', ebm: 'EBM ', gci: 'GCI ' }[pede] : 'número ') + g;
+    T[i] = null; if (pede == 'pro' || antes == 'loja') T[T.lastIndexOf(antes, i)] = null;
+  }
+
+  let ws = T.filter(w => w && !FALA.has(w));
+  if (p.cli && ci) {
+    const o = CLIS.filter(c => c != p.cli && (' ' + no(c) + ' ').includes(' ' + no(p.cli) + ' '));
+    if (o.length) p.outros = o.slice(0, 3).map(n => ({ t: 'cli', n }));
+  }
+  if (p.cli) ws = ws.filter(w => !GEN.has(w));
+  else if (p.pro) ws = ws.filter(w => w != 'loja' && w != 'lojas');   // "que lojas têm corre max"
+  /* o nome curto existe sozinho, mas sobrou palavra que só cabe num nome
+     maior começado por ele */
+  if (p.cli && ci && ws.length && !p.pro) {
+    const b = no(p.cli).split(' '), r = busca([...b, ...ws], CLIS.filter(c => c != p.cli && b.every(w => partes(c).tk.includes(w))));
+    const cabe = r.filter(z => ws.every(w => partes(z.n).tudo.some(k => w == k || pareceV(w, k) >= .6)));
+    if (cabe.length == 1) { p.cli = p.entendi = cabe[0].n; ws = []; delete p.outros; }
+    else if (cabe.length) { p.duvida = { dito: [...b, ...ws].join(' '), certo: 1, l: cabe.slice(0, 5).map(z => ({ t: 'cli', n: z.n })) }; delete p.cli; delete p.outros; return p; }
+  }
+  if (!p.cli && !(!ws.length && (p.loja || p.gci || p.ebm || p.numeros || p.nada))) {
+    let r = ws.length ? busca(ws, CLIS) : [];
+    /* nome que tem palavra de pedido dentro ("mais", "tudo", "agora"):
+       se só com as outras não deu, tenta com ela junto */
+    if (!r.length || !r[0].i) {
+      const w2 = t.trim().split(' ').filter(w => w != '|' && !LIGA.has(w) && !/^\d{3,}$/.test(w));
+      if (w2.length > ws.length && w2.some(w => !FALA.has(w))) {
+        const r2 = busca(w2, CLIS);
+        if (r2[0] && r2[0].v >= .9 && (!r[0] || r2[0].v > r[0].v || ws.every(comum)) && (!r2[1] || r2[1].v < r2[0].v - .08)) {
+          return { cli: r2[0].n, ...(p.pro ? { pro: p.pro } : {}), ...(r2[0].i ? {} : { entendi: r2[0].n }) };
+        }
+        if (r2[0] && r2[0].v >= .72 && r2[0].v > (r[0] ? r[0].v : 0) && !p.mes && !p.sit && !p.modo && !p.cmp)
+          return { ...p, duvida: { dito: w2.join(' '), certo: r2.length > 1, l: r2.filter(z => z.v >= r2[0].v - .15).slice(0, 5).map(z => ({ t: 'cli', n: z.n })) } };
+      }
+    }
+    if (ws.length) {
+      const rp = p.pro ? [] : busca(ws, PROS), x = r[0], y = rp[0], dito = ws.join(' ');
+      // escrito igual a uma palavra do nome: basta ser o melhor. Com erro, qualquer vizinho próximo já pede para escolher
+      const igual = x && ws.every(w => comum(w) || partes(x.n).tk.includes(w)), perto = r.filter(z => z.v >= x.v - (igual ? .085 : .15));
+      if (x && x.v >= .72 && perto.length == 1 && (!y || x.v >= y.v)) {
+        p.cli = x.n;
+        if (x.v < .9 || !x.i && !ws.every(w => GEN.has(w) || partes(x.n).tk.some(k => k.startsWith(w)))) {
+          p.entendi = x.n;
+          const o = r.filter(z => z != x && z.v >= .6).slice(0, 3);
+          if (o.length) p.outros = o.map(z => ({ t: 'cli', n: z.n }));
+        }
+        else { const o = r.filter(z => z != x && z.v >= .8).slice(0, 3); if (o.length) p.outros = o.map(z => ({ t: 'cli', n: z.n })); }
+        ws = [];
+      } else if (y && y.v >= .72 && (!x || y.v > x.v) && !(x && x.v >= .6 && ws.some(comum))) {
+        const b = rp.filter(z => z.v >= y.v - .02);
+        if (b.length == 1) p.pro = y.n;
+        else {
+          // vários modelos da mesma linha: o começo em comum ("corre max")
+          let k = 0; const ts = b.map(z => partes(z.n).tk);
+          while (ts.every(a => a[k] && a[k] == ts[0][k])) k++;
+          if (k) p.pro = ts[0].slice(0, k).join(' ') + '*';
+        }
+        if (p.pro) { if (y.v < .97) p.entendi = nomeP(p.pro); ws = []; }
+        else { p.duvida = { dito, certo: 1, pro: 1, l: b.slice(0, 5).map(z => ({ t: 'pro', n: z.n })) }; }
+      } else if (ws.length <= 5) {
+        p.duvida = { dito, certo: x && x.v >= .72, l: r.filter(z => z.v >= x.v - .15 && (z.v >= .55 || ws.some(w => !comum(w) && partes(z.n).tk.some(k => pareceV(w, k) >= .8)))).slice(0, 5).map(z => ({ t: 'cli', n: z.n })) };
+      }
+    }
+  }
+  if (ws.length && !p.duvida) p.sobrou = ws.join(' ');
+  return p;
+}
+
+/* ── de quem é a carteira ────────────────────────────────────────────────
+   O nome sozinho pode ser de um cliente. Só é vendedor depois de "carteira
+   da/do" ou "vendedor(a)". Devolve { nome, resto } ou null. */
+function pedidoDeCarteira(txt) {
+  const T = no(txt).split(' ');
+  const s = ' ' + T.join(' ') + ' ';
+  const todos = / (carteira (de|da|do|dos) (todos|todo mundo|geral|equipe|time)( os vendedores)?|todos os vendedores|todas as carteiras|carteira geral) /.exec(s);
+  if (todos) return { nome: '', resto: s.replace(todos[0], ' ').trim() };
+  for (let i = 0; i < T.length; i++) {
+    const vend = /^(vendedora?|preposto)$/.test(T[i]);
+    if (!vend && T[i] != 'carteira') continue;
+    let j = i + 1;
+    const liga = /^(da|do|de)$/.test(T[j] || '');
+    if (liga) j++;
+    if (!vend && !liga) continue;
+    if (!T[j]) continue;
+    for (const v of vendedores()) for (const ap of apelidos(v)) {
+      const k = ap.split(' ').length, alvo = T.slice(j, j + k).join(' ');
+      const certo = alvo == ap, quase = !certo && k == 1 && alvo.length > 3 && !NOME.palavra.has(alvo) && parece(alvo, ap) >= .6;
+      // "carteira da [vendedora] calçados" é o cliente, não a vendedora
+      if ((certo || quase) && !GEN.has(T[j + k] || '')) {
+        const cli = NOME.cli.size && [...NOME.cli.keys()].some(c => c != ap && c.startsWith(ap + ' ') && (T.slice(j).join(' ') + ' ').startsWith(c + ' '));
+        if (!cli) return { nome: v, resto: [...T.slice(0, i), ...T.slice(j + k)].join(' ') };
+      }
+    }
+    if (vend && !FALA.has(T[j])) return { naoAchei: T[j] };
+  }
+  return null;
+}
+const DIFICIL = / (por que|porque|pq|melhor|pior|melhores|piores|devo|deveria|sugere|sugestao|sugira|previsao|analisa|analise|explica|media|cresceu|caiu|risco|estrategia|parou|pararam|deixou|vende|vendem|vendeu|venderam|ou|como) /;
+function ehDificil(txt) {
+  const T = no(txt).split(' '), m = DIFICIL.exec(' ' + T.join(' ') + ' ');
+  if (!m) return false;
+  // "melhor", "como" podem estar no nome do cliente: a palavra difícil dentro de um nome achado não conta
+  const ci = achaCli(T);
+  if (ci && !DIFICIL.test(' ' + tiraTrecho(T, ci).map(w => w || '|').join(' ') + ' ')) return false;
+  const ws = T.filter(w => !FALA.has(w)), r = ws.length > 1 && ws.length < 6 ? busca(ws, CLIS)[0] : null;
+  return !(r && r.v >= .85 && partes(r.n).tk.includes(m[1]));
+}
+
+/* ============================================================
+   REDES, LOJAS E CIDADES
+   ------------------------------------------------------------
+   A loja é o CÓDIGO do cliente, nunca o nome. Rede é o mesmo nome
+   com o mesmo líder comercial, em 2 ou mais códigos. Mesmo nome com
+   líder diferente são clientes separados. O líder às vezes muda no
+   meio do ano: vale o da movimentação mais recente.
+   ============================================================ */
+let GRUPOS = new Map();     // id → { id, nome, cods } com os códigos da base inteira
+let GDECOD = new Map();     // código → id do grupo
+let VIVOS = new Map();      // id → códigos que estão na carteira aberta
+let IDS = new Map();        // nome → ids dos grupos com esse nome, na carteira aberta
+const nomeDe = id => (GRUPOS.get(id) || { nome: id || '' }).nome;
+const lojasDe = id => VIVOS.get(id) || [];
+const ehRede = id => lojasDe(id).length > 1;
+const codDe = id => lojasDe(id)[0] || (GRUPOS.get(id) || { cods: [] }).cods[0] || '';
+function montarGrupos() {
+  const lider = new Map(), dic = APP.dic;
+  for (const r of APP.L) {
+    const q = (r[C.FAT] ? Math.max(r[C.DFAT], r[C.PREV]) : r[C.PREV]) * 2 + (r[C.CART] ? 1 : 0), x = lider.get(r[C.CLI]);
+    if (!x || q > x[0]) lider.set(r[C.CLI], [q, r[C.COMER]]);
+  }
+  const g = new Map(), nomes = new Map();
+  dic.cli.forEach(([cod, n], i) => {
+    cod = String(cod).trim();
+    const nome = String(n || cod).replace(/\s+/g, ' ').trim(), l = lider.get(i), ld = l && l[1] >= 0 && dic.comer && dic.comer[l[1]] || cod, k = nome + '|' + ld;
+    if (!g.has(k)) { g.set(k, { nome, ld, cods: [] }); nomes.set(nome, (nomes.get(nome) || 0) + 1); }
+    g.get(k).cods.push(cod);
+  });
+  GRUPOS = new Map(); GDECOD = new Map();
+  for (const x of g.values()) {
+    x.id = nomes.get(x.nome) > 1 ? x.nome + ' #' + x.ld : x.nome;
+    GRUPOS.set(x.id, x); for (const c of x.cods) GDECOD.set(c, x.id);
+  }
+}
+/* EBM de cada pedido e cidade de cada loja, lidos da grade uma vez */
+let _extra = null;
+function extraDaGrade() {
+  if (_extra) return _extra;
+  const X = { item: new Map(), gcis: new Map(), ebms: new Map(), cid: new Map() }, txt = v => String(v ?? '').trim();
+  for (const fam of NOMES_FAM) for (const b of blocosDe(APP.grades[fam])) {
+    const ix = {}; b.cab.forEach((c, i) => { ix[txt(c)] = i; });
+    const v = (l, c) => ix[c] == null ? '' : txt(l[ix[c]]);
+    for (const l of b.l) {
+      const cod = v(l, 'Cliente'), gci = v(l, GRADE_COL.GCI), ebm = v(l, GRADE_COL.EBM);
+      if (cod && !X.cid.has(cod) && v(l, 'Cidade')) X.cid.set(cod, [v(l, 'Cidade'), v(l, 'Estado')]);
+      if (!gci || !/^\d+$/.test(ebm) || !+ebm) continue;
+      const k = [gci, v(l, GRADE_COL.ARTIGO), v(l, GRADE_COL.COR).toUpperCase()].join('|');
+      if (!X.item.has(k)) X.item.set(k, ebm);
+      if (!X.gcis.has(ebm)) X.gcis.set(ebm, new Set()); X.gcis.get(ebm).add(gci);
+      if (!X.ebms.has(gci)) X.ebms.set(gci, new Set()); X.ebms.get(gci).add(ebm);
+    }
+  }
+  return _extra = X;
+}
+function ebmDe(r) {
+  if (!r.gci) return '';
+  const X = extraDaGrade(), e = X.ebms.get(String(r.gci));
+  return X.item.get([r.gci, r.ref, String(r.cor).toUpperCase()].join('|')) || (e && e.size == 1 ? [...e][0] : '');
+}
+
+/* ── cidade ──
+   A da grade é da própria loja. A do clientes-base é a do LÍDER, copiada
+   para a rede inteira: só vale para o código que é o próprio líder. Sem
+   nenhuma das duas, a tela mostra só o código. ── */
+const URL_CIDADES = 'https://cms-representacoes.github.io/apps-oly/data/clientes-base.json';
+let CIDB = {};              // código → [cidade, uf], da base de clientes
+let CID = new Map();        // código → { k, nome, uf }
+let CIDS = new Map();       // chave → { k, nome, uf, cods } só da carteira aberta
+let CIDFRASE = new Map();   // "sao luis" → chaves
+const PEQ = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
+const titulo = s => String(s).toLowerCase().replace(/[^\s\-/.']+/g, (w, i) => i && PEQ.has(w) ? w : w[0].toUpperCase() + w.slice(1)).replace(/\s+/g, ' ').trim();
+function arrumarCidades() {
+  const daGrade = extraDaGrade().cid, nomes = new Map();
+  CID = new Map();  CIDS = new Map(); CIDFRASE = new Map();
+  for (const cod of GDECOD.keys()) {
+    const c = daGrade.get(cod) || CIDB[cod];
+    if (!c || !c[0]) continue;
+    const nome = tituloCidade(c[0]), uf = String(c[1] || '').toUpperCase(), k = no(nome) + '|' + uf;
+    CID.set(cod, { k, nome, uf });
+    // a mesma cidade vem com e sem acento: fica a escrita com acento
+    if (!nomes.has(k) || nome.normalize('NFD').length > nomes.get(k).normalize('NFD').length) nomes.set(k, nome);
+  }
+  for (const x of CID.values()) x.nome = nomes.get(x.k);
+  for (const cods of VIVOS.values()) for (const c of cods) {
+    const x = CID.get(c); if (!x) continue;
+    if (!CIDS.has(x.k)) { CIDS.set(x.k, { k: x.k, nome: x.nome, uf: x.uf, cods: new Set() }); const f = no(x.nome); CIDFRASE.set(f, [...(CIDFRASE.get(f) || []), x.k]); }
+    CIDS.get(x.k).cods.add(c);
+  }
+}
+const cidDe = cod => (CID.get(cod) || {}).k || '';
+const cidNome = k => (CIDS.get(k) || { nome: k }).nome;
+/* a grade escreve sem acento */
+const ACENTO = new Map('São João José Luís Antônio Gonçalo Gonçalves Maranhão Piauí Ceará Pindaré Paruá Caruaru Paraíso Água Açailândia Acaraú Acauã Açu Alcântara Amapá Anísio Apuiarés Araguaína Assaré Assunção Azeitão Barão Baturité Bertolínia Betânia Cândido Canindé Capitão Caririaçu Cariús Cidelândia Codó Conceição Coreaú Coroatá Crateús Croatá Elesbão Emídio Esperantinópolis Grajaú Guaiúba Icapuí Icó Igarapé Independência Inês Itapagé Jaicós Lobão Luzilândia Magalhães Marabá Maracaçumé Maracanaú Marcolândia Massapê Milhã Missão Mombaça Nazaré Orós Paço Pacujá Parnaíba Peritoró Poção Quitéria Quiterianópolis Quixadá Quixeré Redenção Regeneração Remédios Riachão Rosário Sá Simões Simplício Sítio Tauá Tianguá Turilândia Tutóia União Uruçuí Valença Várzea Viçosa Zé II IX XII'.split(' ').map(w => [no(w), w]));
+const tituloCidade = s => titulo(s).replace(/[^\s\-']+/g, w => ACENTO.get(no(w)) || w);
+/* "Codó · cód. 123"; sem cidade conhecida, só o código */
+const lugar = cod => (CID.get(cod) || { nome: '' }).nome;
+const lugarCod = cod => [lugar(cod), 'cód. ' + cod].filter(Boolean).join(' · ');
+async function carregarCidades() {
+  try {
+    const r = await fetch(URL_CIDADES, { cache: 'no-cache' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json(), n = {};
+    for (const [cod, c] of Object.entries(d.clientes || {})) if (c && c.cidade && String(c.lider || cod) == cod) n[cod] = [c.cidade, c.uf || ''];
+    if (!Object.keys(n).length || JSON.stringify(n) == JSON.stringify(CIDB)) return false;
+    CIDB = n; cacheSalvar(n, 'cidadesClientes');
+    return true;
+  } catch (e) { console.warn('cidades: não consegui buscar', e); return false; }
+}
+
+/* ============================================================
+   CIDADE NO MEIO DO PEDIDO
+   ------------------------------------------------------------
+   entende() lê nome, produto, mês e número. Aqui entra a cidade:
+   sozinha, junto do cliente ("fulano balsas") ou dentro
+   da rede que está aberta ("balsas", "e em caxias?").
+   ============================================================ */
+const PEDE_CIDADE = / (cidade|clientes|lojas|loja|quem) (de|da|do|em|no|na) $/;
+const util = T => T.filter(w => w && !FALA.has(w) && w != 'cidade' && !['loja', 'lojas'].includes(w));
+function trechoCidade(T) {
+  for (let k = Math.min(6, T.length); k > 0; k--) for (let i = 0; i + k <= T.length; i++) {
+    const f = T.slice(i, i + k).join(' '), ks = CIDFRASE.get(f);
+    if (!ks) continue;
+    const antes = ' ' + T.slice(0, i).join(' ') + ' ';
+    // mês continua sendo mês, salvo com "cidade de" antes
+    if (k == 1 && NMN.includes(f) && !/ cidade (de|do) $/.test(antes)) continue;
+    return { ks, i, k, f, pediu: PEDE_CIDADE.test(antes) };
+  }
+  return null;
+}
+/* cidade escrita com erro pequeno */
+function cidadeParecida(ws, chaves, min) {
+  const q = ws.join(' '), j = ws.join('');
+  if (j.length < 4) return [];
+  return chaves.map(k => { const c = CIDS.get(k), n = no(c.nome); return { k, v: n == q ? 1 : Math.max(parece(j, n.replace(/ /g, '')), n.split(' ').length > 1 && ws.length == 1 ? .85 * Math.max(...n.split(' ').filter(w => w.length > 4).map(w => parece(j, w)), 0) : 0) }; })
+    .filter(x => x.v >= min).sort((a, b) => b.v - a.v);
+}
+const opCid = k => ({ t: 'cid', n: k }), opLoja = c => ({ t: 'loja', n: c });
+/* lojas de um grupo numa cidade: uma abre, várias perguntam */
+function lojaNaCidade(p, ids, k) {
+  const cods = ids.flatMap(id => lojasDe(id).filter(c => cidDe(c) == k));
+  if (!cods.length) return null;
+  const n = { ...p }; for (const x of ['cli', 'duvida', 'entendi', 'outros', 'sobrou', 'nada']) delete n[x];
+  if (cods.length == 1) return { ...n, loja: cods[0] };
+  return { ...n, duvida: { certo: 1, fala: `<b>${h(nomeDe(ids[0]))}</b> tem ${cods.length} lojas em <b>${h(CIDS.get(k).nome)}</b>. Qual delas?`, l: cods.map(opLoja) } };
+}
+const idsDe = nome => IDS.get(nome) || [];
+/* pedido completo. `aberta` é o id da rede que está à vista, se houver */
+function entendeTudo(txt, aberta) {
+  const p0 = entende(txt), T = no(txt).split(' ').filter(Boolean);
+  if (!CIDS.size || p0.gci || p0.ebm || p0.loja || p0.numeros) return p0;
+  const c = trechoCidade(T);
+  const redeAberta = aberta && ehRede(aberta) ? aberta : null;
+  if (c) {
+    const resto = T.filter((_, i) => i < c.i || i >= c.i + c.k), pr = entende(resto.join(' ')), sobra = util(resto);
+    const temNome = CLIS.filter(n => (' ' + no(n) + ' ').includes(' ' + c.f + ' '));
+    const limpo = { ...pr }; for (const x of ['duvida', 'sobrou', 'outros', 'entendi']) delete limpo[x];
+    if (limpo.modo == 'cliente') delete limpo.modo;
+    if (NOME.ini.has(c.f) && !c.pediu) return p0;
+    const soCidade = !pr.cli && !pr.duvida && !pr.sobrou && !pr.nada;
+    if (soCidade) {
+      if (redeAberta && !pr.pro) { const d = lojaNaCidade(limpo, [redeAberta], c.ks[0]); if (d) return { ...d, dentro: 1 }; }
+      // a palavra serve para cliente e para cidade
+      if (!c.pediu && !pr.pro && temNome.length) {
+        const cheio = temNome.filter(n => no(n) == T.filter(w => !LIGA.has(w)).join(' ') && no(n) != c.f);
+        if (!cheio.length) return { ...limpo, duvida: { certo: 1, fala: `<b>${h(CIDS.get(c.ks[0]).nome)}</b> é cidade e também está em nome de cliente. Qual você quer?`, l: [...c.ks.map(opCid), ...temNome.slice(0, 5 - c.ks.length).map(n => ({ t: 'cli', n }))] } };
+        return p0;
+      }
+      if (c.ks.length > 1) return { ...limpo, duvida: { certo: 1, fala: `Tem mais de uma cidade com o nome <b>${h(c.f)}</b>. Qual delas?`, l: c.ks.map(opCid) } };
+      return { ...limpo, cid: c.ks[0] };
+    }
+    // nome do cliente que já traz a cidade dentro, escrito por inteiro
+    if (p0.cli && !p0.entendi && util(T).every(w => partes(p0.cli).tk.includes(w))) return p0;
+    const nomes = pr.cli ? [pr.cli, ...(pr.outros || []).map(o => o.n)] : pr.duvida && !pr.duvida.pro ? pr.duvida.l.filter(o => o.t == 'cli').map(o => o.n) : [];
+    if (nomes.length) {
+      const com = nomes.filter(n => idsDe(n).some(id => lojasDe(id).some(x => cidDe(x) == c.ks[0])));
+      const certos = pr.cli && com.includes(pr.cli) ? [pr.cli] : com;
+      if (certos.length == 1) { const d = lojaNaCidade(limpo, idsDe(certos[0]), c.ks[0]); if (d) return pr.entendi ? { ...d, entendi: certos[0] } : d; }
+      if (certos.length > 1) return { ...limpo, duvida: { certo: 1, fala: `Achei mais de um cliente em <b>${h(CIDS.get(c.ks[0]).nome)}</b>. Qual deles?`, l: certos.flatMap(n => idsDe(n).flatMap(id => lojasDe(id).filter(x => cidDe(x) == c.ks[0]))).slice(0, 8).map(opLoja) } };
+      // a cidade faz parte do nome do cliente: não é pedido de cidade
+      if (nomes.some(n => (' ' + no(n) + ' ').includes(' ' + c.f + ' '))) return p0.cli || p0.duvida ? p0 : { ...pr, entendi: pr.cli };
+      if (pr.cli) return { ...limpo, semLoja: [pr.cli, CIDS.get(c.ks[0]).nome] };
+    }
+    if (sobra.length && !pr.pro) return p0;
+    return p0;
+  }
+  // cidade com erro, dentro da rede aberta
+  const ws = util(T.filter(w => !NMN.includes(w))), claro = (p0.cli || p0.pro) && !p0.entendi && !p0.duvida && !p0.sobrou;
+  if (claro || !ws.length || ws.length > 5) return p0;
+  if (redeAberta && ws.length < 4) {
+    const r = cidadeParecida(ws, [...new Set(lojasDe(redeAberta).map(cidDe).filter(Boolean))], .72);
+    if (r.length && (!r[1] || r[1].v < r[0].v - .08) && !p0.cli) { const n = { ...p0 }; const d = lojaNaCidade(n, [redeAberta], r[0].k); if (d) return { ...d, dentro: 1, entendi: d.loja ? CIDS.get(r[0].k).nome : undefined }; }
+  }
+  // cliente + cidade com erro: "fulano balssas"
+  if (ws.length > 1 && (p0.duvida || p0.sobrou || p0.entendi)) for (let k = 1; k <= Math.min(3, ws.length - 1); k++) {
+    const cab = ws.slice(0, -k), pr = entende(cab.join(' ')), nomes = pr.cli && !pr.entendi ? [pr.cli] : pr.duvida && pr.duvida.certo && !pr.duvida.pro && !pr.duvida.fala ? pr.duvida.l.map(o => o.n).filter(n => (no(n) + ' ').startsWith(cab.join(' ') + ' ')) : [];
+    for (const n of nomes) {
+      const ids = idsDe(n).filter(ehRede), r = cidadeParecida(ws.slice(-k), [...new Set(ids.flatMap(lojasDe).map(cidDe).filter(Boolean))], .72);
+      if (r.length && (!r[1] || r[1].v < r[0].v - .08)) { const d = lojaNaCidade(p0, ids, r[0].k); if (d) { if (p0.pro) d.pro = p0.pro; return { ...d, entendi: `${n}, ${CIDS.get(r[0].k).nome}` }; } }
+    }
+  }
+  // cidade sozinha com erro
+  const r = p0.pro ? [] : cidadeParecida(ws, [...CIDS.keys()], .8);
+  if (r.length) {
+    const n = { ...p0 }; for (const x of ['duvida', 'sobrou', 'entendi', 'outros', 'cli']) delete n[x];
+    const iguais = r.filter(x => x.v >= r[0].v - .05).slice(0, 3);
+    if (!p0.cli && !(p0.duvida && p0.duvida.certo)) {
+      if (iguais.length == 1) return { ...n, cid: r[0].k, entendi: CIDS.get(r[0].k).nome };
+      return { ...n, duvida: { certo: 1, fala: `Achei mais de uma cidade parecida com <b>${h(ws.join(' '))}</b>. Qual delas?`, l: iguais.map(x => opCid(x.k)) } };
+    }
+    const nomes = p0.cli ? [{ t: 'cli', n: p0.cli }] : p0.duvida.l;
+    if (p0.cli && nota(ws, p0.cli) > r[0].v + .1) return p0;
+    return { ...n, duvida: { certo: 1, fala: `<b>${h(ws.join(' '))}</b> pode ser cliente ou cidade. Qual você quer?`, l: [...nomes.slice(0, 4), opCid(r[0].k)] } };
+  }
+  return p0;
+}
+
+/* ============================================================
+   O QUE ESTÁ À VISTA
+   ============================================================ */
+const VAZIO = { mes: null, sit: 'cart', modo: 'cliente', cli: null, loja: null, cid: null, pro: null, gci: null, ebm: null, cmp: null };
+let S = { ...VAZIO }, pilha = [], abertos = new Set(), lim = 30, foco = null, RESTO = {}, OPS = null;
+const casaPro = (r, pro) => !pro || (pro.endsWith('*') ? (no(r.pro) + ' ').startsWith(pro.slice(0, -1) + ' ') : r.pro == pro);
+function filtra(s, semMes) {
+  const sit = s.sit == 'fat' ? 'fat' : 'cart', hoje = ord(ATUAL);
+  return LIN.filter(r => r.sit == sit && (semMes || (s.sit == 'atras' ? ord(r.m) < hoje : !s.mes || r.m == s.mes)) && (!s.cli || r.g == s.cli) && (!s.loja || r.cod == s.loja) && (!s.cid || cidDe(r.cod) == s.cid) && (!s.ebm || doEbm(r, s.ebm)) && casaPro(r, s.pro) && (!s.gci || String(r.gci) == s.gci));
+}
+const doEbm = (r, e) => { const g = extraDaGrade().gcis.get(e); return !!g && g.has(String(r.gci)) && (ebmDe(r) || e) == e; };
+/* cada pedido é um GCI */
+const pedidos = a => new Set(a.map(r => r.gci).filter(Boolean)).size;
+const lojasVista = a => new Set(a.map(r => r.cod)).size;
+const deLojas = (id, n) => n < lojasDe(id).length ? `${fmt(n)} de ${fmt(lojasDe(id).length)} lojas` : pl(n, 'loja', 'lojas');
+const soma = a => a.reduce((t, r) => t + r.p, 0);
+function grupos(a, k) {
+  const g = new Map();
+  for (const r of a) { let x = g.get(r[k]); if (!x) g.set(r[k], x = { k: r[k], p: 0, l: [] }); x.p += r.p; x.l.push(r); }
+  return [...g.values()].sort((x, y) => y.p - x.p);
+}
+const nomeP = p => p.endsWith('*') ? p.slice(0, -1).toUpperCase() : p;
+
+const IA = 'Essa pergunta precisa da IA, que entra na próxima etapa. Por enquanto eu mostro mês, cliente, produto, atrasado e faturado.';
+const NAO_SEI = 'Não entendi. Escreva um mês, um cliente ou um produto.';
+/* frase de conversa, que não é pedido de nada */
+const PAPO = / (me conta|conta uma|conte|piada|obrigad[oa]|valeu|bom dia|boa tarde|boa noite|tudo (bem|bom)|tchau|como vai|quem e voce|fala comigo|me ajuda|ajuda|me fala|me diz|kk+|haha\w*|legal|gostei|parabens|te amo|futebol|musica) /;
+const TODOS = / (todos os clientes|todo mundo|(volta|voltar) (para|pra|pro|a) todos|mostra(r)? todos|ver todos|de todos) /, TODAS = / (todas as lojas|(a |na )?rede (toda|inteira)|volta(r)? (para|pra) a rede) /;
+/* o nome vira o grupo certo; nome de dois clientes diferentes pergunta */
+function resolver(p) {
+  const abre = l => (l || []).flatMap(o => o.t == 'cli' ? idsDe(o.n).map(n => ({ t: 'cli', n })) : [o]);
+  if (p.duvida) p.duvida.l = abre(p.duvida.l).slice(0, p.duvida.l.some(o => o.t == 'loja') ? 12 : 5);
+  /* o que foi escrito é o começo de dois nomes, mas quase tudo é de um só: abre esse e oferece o outro */
+  if (p.duvida && p.duvida.certo && !p.duvida.pro && !p.duvida.fala && p.duvida.l.length > 1 && p.duvida.l.every(o => o.t == 'cli') && (p.duvida.dito || '').length > 4) {
+    const q = no(p.duvida.dito) + ' ', [a, ...o] = p.duvida.l.filter(x => (no(nomeDe(x.n)) + ' ').startsWith(q)).map(x => [x, soma(filtra({ ...VAZIO, cli: x.n }))]).sort((x, y) => y[1] - x[1]);
+    if (a && ehRede(a[0].n) && a[1] > 0 && o.every(x => x[1] * 10 <= a[1])) { p.outros = p.duvida.l.filter(x => x != a[0]).slice(0, 3); p.cli = a[0].n; delete p.duvida; return p; }
+  }
+  if (p.outros) { p.outros = abre(p.outros).slice(0, 3); if (!p.outros.length) delete p.outros; }
+  if (p.loja) p.cli = GDECOD.get(p.loja);
+  else if (p.cli) {
+    const ids = idsDe(p.cli);
+    if (ids.length > 1) { p.duvida = { certo: 1, fala: `São ${ids.length} clientes diferentes com o nome <b>${h(p.cli)}</b>. Qual deles?`, l: ids.map(n => ({ t: 'cli', n })) }; delete p.cli; delete p.outros; delete p.entendi; }
+    else p.cli = ids[0];
+  }
+  if (p.numeros) { p.duvida = { certo: 1, fala: `O número <b>${h(p.numeros.dito)}</b> serve para mais de uma coisa. Qual você quer?`, l: p.numeros.l }; delete p.numeros; }
+  return p;
+}
+/* Do texto para a tela: devolve { fala, s?, op?, resto? }. Sem `s`, a tela fica como estava. */
+function responde(txt) {
+  if (ehDificil(txt)) return { fala: IA };
+  let frase = ' ' + no(txt) + ' ';
+  /* "todos os clientes" solta cliente, loja, cidade e produto, e mantém o mês.
+     "todas as lojas" só volta da loja para a rede. */
+  const solta = TODOS.test(frase) || TODAS.test(frase) && !S.cli, volta = !solta && TODAS.test(frase);
+  if (solta) frase = frase.replace(TODOS, ' ').replace(TODAS, ' '); else if (volta) frase = frase.replace(TODAS, ' ');
+  const pedido = frase.trim(), vazio = !util(pedido.split(' ')).length && !/ (atras|fatur|resumo|compar|por|mes|falta)/.test(frase) && !mesesDoTexto(pedido.split(' ')).length;
+  if (solta && vazio) { const s = { ...VAZIO, mes: S.mes, sit: S.sit }; return { s, fala: conta(s), resto: {} }; }
+  if (volta && vazio) { const s = { ...S, loja: null, gci: null, ebm: null, modo: S.modo == 'itens' ? 'cliente' : S.modo }; return { s, fala: conta(s), resto: {} }; }
+  const olho = S.cli || foco && foco.cli || null;
+  const p = resolver(entendeTudo(solta || volta ? pedido : txt, solta ? null : olho)), { duvida: dv, entendi, outros, sobrou, semLoja, dentro } = p;
+  const papo = PAPO.test(frase) && !(dv && dv.certo) && !p.cli && !p.pro && !p.cid;
+  if (papo || (sobrou || dv && !dv.l.length) && util(pedido.split(' ')).length > 3 && !p.cli && !p.pro) return { fala: NAO_SEI };
+  if (sobrou) return { fala: `Não entendi <b>${h(sobrou)}</b>, então deixei a tela como estava. Eu mostro mês, cliente, cidade, produto, atrasado e faturado.` };
+  if (semLoja) return { fala: `<b>${h(semLoja[0])}</b> não tem loja em <b>${h(semLoja[1])}</b> na sua carteira. Deixei a tela como estava.` };
+  for (const k of ['duvida', 'entendi', 'outros', 'dentro']) delete p[k];
+  const inicial = solta ? { ...VAZIO, mes: S.mes, sit: S.sit } : volta ? { ...S, loja: null } : null;
+  /* Cliente aberto fica valendo para tudo o que vier depois, até a pessoa
+     apagar o filtro ou pedir outro cliente. Pedido e "todos os clientes" soltam. */
+  const preso = (S.cli || S.cid) && !p.cli && !p.cid && !solta && !p.limpa && !p.gci && !p.ebm;
+  if (dv && dv.pro && preso) { if (S.cli) p.cli = S.cli; if (S.loja) p.loja = S.loja; if (S.cid) p.cid = S.cid; }
+  if (dv && dentro) for (const k of ['pro', 'sit']) if (S[k] && !p[k]) p[k] = S[k];
+  if (dv && dentro && S.mes && !p.mes) p.mes = { m: S.mes };
+  if (dv) return {
+    fala: dv.fala || (dv.l.length
+      ? dv.certo ? `Achei mais de um ${dv.pro ? 'produto' : 'cliente'} parecido com <b>${h(dv.dito)}</b>. Qual deles?`
+        : `Não achei <b>${h(dv.dito)}</b> na sua carteira. Os nomes mais parecidos são estes:`
+      : `Não achei <b>${h(dv.dito)}</b> na sua carteira. Confira o nome ou escreva o código do cliente.`),
+    op: dv.l, resto: p };
+  if (p.nada) return { fala: `Não achei o <b>${h(p.nada)}</b> na sua carteira. Confira o EBM, o GCI ou o código do cliente.` };
+  const ks = Object.keys(p);
+  if (!ks.length) return { fala: NAO_SEI + ' Por exemplo: <b>atrasados</b> ou <b>resumo por mês</b>.' };
+  if (inicial) return aplicar(p, inicial, entendi, outros);
+  if (dentro) return aplicar(p, { ...S, gci: null, ebm: null, modo: S.modo == 'resumo' ? 'cliente' : S.modo }, entendi, outros);
+  // produto novo: tudo dele naquele cliente. O resto (mês, atrasado, faturado) só ajusta o que está à vista
+  if (preso) return aplicar(p, p.pro && !p.mes && !p.sit ? { ...VAZIO, cli: S.cli, loja: S.loja, cid: S.cid } : { ...S, sit: p.mes && S.sit == 'atras' ? 'cart' : S.sit }, entendi, outros);
+  const segue = /^(e|so|agora|tira|desse|dele|deles|dela)\b/.test(no(txt)), soMes = ks.every(k => k == 'mes' || k == 'cmp'), soModo = ks.every(k => k == 'modo');
+  let base = VAZIO;
+  if (segue || soMes || soModo) {
+    base = S;
+    // o cliente aberto por toque, sem virar filtro, também é o assunto
+    if (foco && !S.cli && !S.pro && !p.cli && !p.cid && !soModo) base = { ...S, ...foco };
+  }
+  return aplicar(p, base, entendi, outros);
+}
+function aplicar(p, base, entendi, outros) {
+  const n = { ...base }, ks = Object.keys(p);
+  for (const k of ['sit', 'modo', 'pro']) if (p[k]) n[k] = p[k];
+  if (p.cli) { n.cli = p.cli; n.loja = p.loja && ehRede(p.cli) ? p.loja : null; n.cid = null; if (!p.modo && n.modo == 'itens') n.modo = 'cliente'; }
+  else if (p.cid) { n.cid = p.cid; n.cli = n.loja = null; }
+  if (p.cli || p.cid) n.gci = n.ebm = null;
+  if (p.limpa && ks.length == 1) return { s: { ...VAZIO }, fala: conta(VAZIO), resto: {} };
+  if (p.limpa && p.sit == 'cart' && ks.length == 2) Object.assign(n, VAZIO);
+  n.cmp = null;
+  if (p.cmp) {
+    const c = p.cmp.map(x => acharMes(x, 'cart')); n.sit = 'cart'; n.mes = null; n.gci = n.ebm = null; n.modo = 'cliente';
+    if (c[0] == c[1]) c[1] = somaMes(c[0], 1);
+    n.cmp = c;
+  }
+  if (p.mes) { if (n.sit == 'atras' && p.sit != 'atras') n.sit = 'cart'; n.mes = acharMes(p.mes, n.sit); n.gci = n.ebm = null; }
+  if (n.sit == 'atras') n.mes = null;
+  if (p.sit == 'fat' && !p.mes) n.mes = ATUAL;
+  if (p.gci || p.ebm) {
+    Object.assign(n, VAZIO, { gci: p.gci || null, ebm: p.gci ? null : p.ebm, pro: p.pro || null, sit: p.sit == 'fat' ? 'fat' : 'cart' });
+    if (!p.sit && !filtra(n).length) n.sit = 'fat';
+  }
+  if (!p.modo && n.modo == 'resumo') n.modo = 'cliente';
+  if (p.modo == 'resumo') { n.mes = null; n.sit = 'cart'; n.gci = n.ebm = null; }
+  const op = outros, resto = { ...p };
+  const fim = (s, fala) => ({ s, fala: fala + (op ? ' Ou você quis dizer:' : ''), op, resto });
+  // só mudou o modo de ver: o total é o mesmo que já está na tela
+  if (p.modo && ks.length == 1 && !S.cmp && ['cli', 'loja', 'cid', 'pro', 'gci', 'ebm', 'sit'].every(k => n[k] == S[k]) && (n.mes == S.mes || p.modo == 'resumo')) return fim(n, `Agora por ${p.modo == 'produto' ? 'produto' : p.modo == 'resumo' ? 'mês' : !n.cli ? 'cliente' : ehRede(n.cli) && !n.loja ? 'loja' : 'item'}.`);
+  if (n.cmp || filtra(n).length) return fim(n, conta(n, entendi));
+
+  // Nada com esse recorte: mostra o mais perto do que foi pedido, e diz o que mostrou
+  if (n.mes) {
+    const o = { ...n, mes: null };
+    if (filtra(o).length) return fim(o, nadaDe(n, entendi) + ' Abri os outros meses.');
+  }
+  if (n.cli || n.pro || n.cid) {
+    const f = { ...n, mes: null, sit: 'fat' }, ft = filtra(f).length;
+    if (n.cli && n.sit == 'cart' && repDe(n).length) return fim({ ...n, mes: null }, nadaDe(n, entendi) + ' Só tem repasse a caminho.');
+    if (ft && n.sit == 'cart') return fim(f, nadaDe(n, entendi) + ' Abri o que já faturou.');
+  }
+  return { fala: nadaDe(n, entendi) + ' Deixei a tela como estava.' };
+}
+/* de quem ou do que se fala: "NOME de Balsas", "Caxias", "CORRE MAX", "Dezembro" */
+function sujeito(s) {
+  if (s.cli) return `<b>${h(nomeDe(s.cli))}</b>` + (s.loja ? (lugar(s.loja) ? ' de ' + h(lugar(s.loja)) : ' (cód. ' + h(s.loja) + ')') : '');
+  return s.cid ? `<b>${h(cidNome(s.cid))}</b>` : s.pro ? `<b>${h(nomeP(s.pro))}</b>` : s.mes ? mesA(s.mes) : 'A carteira';
+}
+/* o que vem depois dos pares: "de CORRE MAX para faturar em março" */
+function recorte(s, um) {
+  const q = s.sit == 'atras' ? (um ? 'atrasado' : 'atrasados') : s.sit == 'fat' ? (um ? 'faturado' : 'faturados') : 'para faturar', so = !s.cli && !s.cid;
+  return (s.pro && !so ? `de <b>${h(nomeP(s.pro))}</b> ` : '') + q + (s.mes && !(so && !s.pro) ? ' em ' + mesA(s.mes).toLowerCase() : '');
+}
+/* começo da frase. `ent` é o nome que veio com erro de escrita: "Entendi NOME: são 12 pares..." */
+function abreFala(s, ent, n) {
+  const semPro = ent && s.pro && (s.cli || s.cid) && ent == nomeP(s.pro);   // o produto já foi dito
+  const v = n == null ? 'não tem' : 'tem', q = ent && !semPro;
+  return { s: semPro ? { ...s, pro: null } : s, t: (q ? `Entendi ${sujeito(s)}: ` : (semPro ? `Entendi <b>${h(ent)}</b>: ` : '') + sujeito(s) + ' ') + (q && n != null ? (n == 1 ? 'é' : 'são') : v) + ' ' };
+}
+const nadaDe = (s, ent) => { const f = abreFala(s, ent); return `${f.t}pares ${recorte(f.s)}.`; };
+/* uma frase curta, sem repetir o que a tela já mostra */
+function conta(s, ent) {
+  const pares = n => `<b>${fmt(n)}</b> ${n == 1 ? 'par' : 'pares'}`;
+  if (s.cmp) {
+    const [a, b] = s.cmp.map(m => soma(filtra({ ...s, mes: m, sit: 'cart' }))), x = b - a, em = m => ' em ' + mesA(m).toLowerCase();
+    const f = abreFala({ ...s, mes: null }, ent, a);
+    return `${f.t}${pares(a)}${f.s.pro && s.cli ? ` de <b>${h(nomeP(s.pro))}</b>` : ''}${em(s.cmp[0])} e <b>${fmt(b)}</b>${em(s.cmp[1])}${x ? `, ${fmt(Math.abs(x))} a ${x < 0 ? 'menos' : 'mais'}` : ', a mesma quantidade'}.`;
+  }
+  const a = filtra(s), t = soma(a);
+  if (s.gci || s.ebm) return t ? `O ${s.ebm ? 'EBM' : 'GCI'} ${h(s.ebm || s.gci)} é de <b>${[...new Set(a.map(r => r.cli))].slice(0, 3).map(h).join('</b> e <b>')}</b> e tem ${pares(t)}${s.sit == 'fat' ? ', já ' + (t == 1 ? 'faturado' : 'faturados') : ''}.` : `Não achei o ${s.ebm ? 'EBM' : 'GCI'} ${h(s.ebm || s.gci)}.`;
+  if (!t) return nadaDe(s, ent);
+  const f = abreFala(s, ent, t);
+  return `${f.t}${pares(t)} ${recorte(f.s, t == 1)}${s.cli ? (ehRede(s.cli) && !s.loja ? `, em ${deLojas(s.cli, lojasVista(a))}` : '') : `, em ${pl(new Set(a.map(r => r.g)).size, 'cliente', 'clientes')}`}.`;
+}
+/* no celular a conversa fica fechada: os nomes para escolher aparecem acima do campo */
+function mostraOpcoes() {
+  $('#sug').innerHTML = mq.matches && OPS ? botoesOp(OPS) : '';
+  $('#sug').scrollLeft = 0;
+}
+/* como cada opção aparece no botão. Lojas de uma mesma rede: o nome já está na
+   pergunta, e são os pares que separam uma da outra */
+function rotulo(o, mesmaRede) {
+  if (o.t == 'loja') return mesmaRede ? [`${lugarCod(o.n)} · ${pl(soma(filtra({ ...VAZIO, cli: GDECOD.get(o.n), loja: o.n })), 'par', 'pares')}`] : [nomeDe(GDECOD.get(o.n)), lugarCod(o.n)];
+  if (o.t == 'cli') return [nomeDe(o.n), ehRede(o.n) ? `${lojasDe(o.n).length} lojas` : lugarCod(codDe(o.n))];
+  if (o.t == 'cid') return [cidNome(o.n), 'cidade'];
+  if (o.t == 'gci' || o.t == 'ebm') return [o.t.toUpperCase() + ' ' + o.n, 'pedido'];
+  return [o.n, 'produto'];
+}
+const botoesOp = l => { const m = l.every(o => o.t == 'loja' && GDECOD.get(o.n) == GDECOD.get(l[0].n)); return l.map(o => { const [a, b] = rotulo(o, m); return `<button type="button" data-op="${h(o.n)}" data-t="${o.t}">${h(a)}${b ? `<small>${h(b)}</small>` : ''}</button>`; }).join(''); };
+
+/* ============================================================
+   A TELA
+   ============================================================ */
+const SETA = '<svg class="seta" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function vai(n, volta) { if (!volta) pilha.push(S); S = n; abertos.clear(); foco = null; lim = 30; pinta(1); }
+const foto = r => `<span class="ft"><img loading="lazy" decoding="async" alt="" src="${IMG_PATH}${encodeURIComponent(r.ref + '_' + corParaArquivo(r.cor))}.jpg"></span>`;
+const temPdf = r => r.gci && (temExtensao() || pedTemDetalhe(r.gci));
+/* número que se copia com um toque */
+const cp = (n, rot, cls = '') => `<button type="button" class="cp ${cls}" data-cp="${h(n)}" title="Copiar" aria-label="Copiar ${h(rot)} ${h(n)}">${h(rot)} ${h(n)}</button>`;
+const mesC = m => m ? mes(m).slice(0, 3).toLowerCase() + '/' + m.slice(5) : 'sem data';
+const traco = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const OLHO = `<svg width="22" height="22" viewBox="0 0 24 24" stroke-width="1.7" ${traco}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
+const FOLHA = `<svg width="22" height="22" viewBox="0 0 24 24" stroke-width="1.7" ${traco}><path d="M4 9.5V4.2A1.7 1.7 0 0 1 5.7 2.5h8.8L20 8v1.5M14.2 2.7V8.2h5.6M4 20v.3a1.2 1.2 0 0 0 1.2 1.2h13.6A1.2 1.2 0 0 0 20 20.3V20"/><path stroke-width="1.5" d="M3.8 17.8v-5.3h1.7a1.6 1.6 0 0 1 0 3.2H3.8M10 12.5v5.3h1.2a2.3 2.65 0 0 0 0-5.3zM17 17.8v-5.3h3.2M17 15.2h2.6"/></svg>`;
+/* ver só existe com o detalhe na grade; baixar, também pela extensão do EBM */
+const icones = r => (r.gci && pedTemDetalhe(r.gci) ? `<button type="button" class="ico" data-ver="${h(r.gci)}" aria-label="Ver pedido" title="Ver pedido">${OLHO}</button>` : '') + (temPdf(r) ? `<button type="button" class="ico" data-pdf="${h(r.gci)}" aria-label="Baixar PDF" title="Baixar PDF">${FOLHA}</button>` : '');
+const onde = cod => `<span class="onde">${lugar(cod) ? h(lugar(cod)) + ' · ' : ''}${cp(cod, 'cód.')}</span>`;
+/* um item: produto e cor de um pedido. `loja` mostra a cidade e o código.
+   O mês escolhido no topo não se repete; o atrasado sempre aparece */
+function linha(r, comCli, loja) {
+  const at = r.sit == 'cart' && ord(r.m) < ord(ATUAL), e = ebmDe(r);
+  const l = [h(r.cor), at || !S.mes ? `<span class="${at ? 'atraso' : ''}">${mesC(r.m)}</span>` : '', e ? cp(e, 'EBM') : r.gci ? cp(r.gci, 'GCI') : ''].filter(Boolean).join(' · ');
+  return `<div class="lin">${foto(r)}<div class="info"><div class="nome">${h(comCli ? r.cli : r.pro)}</div><div class="det">${l}${loja ? onde(r.cod) : ''}</div></div><div class="pr num">${fmt(r.p)} <small>${r.p == 1 ? 'par' : 'pares'}</small></div><div class="icos">${icones(r)}</div></div>`;
+}
+function blocoRep(s) {
+  if (s.sit == 'fat') return '';
+  const l = repDe(s), loja = !s.loja && (GRUPOS.get(s.cli) || { cods: [] }).cods.length > 1;
+  if (!l.length) return '';
+  return `<div class="rep"><p>Repasse a caminho: <b class="num">${pl(soma(l), 'par', 'pares')}</b>. Não entra na soma da carteira.</p>` + [...l].sort((a, b) => ord(a.m) - ord(b.m) || b.p - a.p).map(r =>
+    `<div class="lin">${foto(r)}<div class="info"><div class="nome">${h(r.pro)}</div><div class="det">${h(r.cor)}${r.m ? ' · ' + mesC(r.m) : ''}${loja ? onde(r.cod) : ''}</div></div><div class="pr num">${fmt(r.p)} <small>${r.p == 1 ? 'par' : 'pares'}</small></div></div>`).join('') + '</div>';
+}
+const TAGREP = '&ensp;<span class="tagrep">repasse</span>';
+/* as lojas de uma rede, da maior para a menor */
+function listaLojas(s, a) {
+  return '<div class="lojas">' + grupos(a, 'cod').map(x => {
+    const lg = lugar(x.k);
+    return `<button type="button" class="loja" data-cli="${h(s.cli)}" data-loja="${h(x.k)}"><span class="nome">${h(lg || 'cód. ' + x.k)}${s.sit != 'fat' && repDe({ ...s, loja: x.k }).length ? TAGREP : ''}</span><span class="det">${lg ? 'cód. ' + h(x.k) : ''}</span><span class="pr num">${fmt(x.p)} <small>${x.p == 1 ? 'par' : 'pares'}</small></span>${SETA}</button>`;
+  }).join('') + '</div>';
+}
+/* o que está à vista, em poucas palavras: título da tela e destino da seta */
+const chaveDoTitulo = s => s.cmp ? '' : ['cli', 'gci', 'ebm', 'cid', 'pro'].find(k => s[k]) || '';
+function tituloDe(s) {
+  if (s.cmp) return mesA(s.cmp[0]) + ' e ' + mesA(s.cmp[1]).toLowerCase();
+  const k = chaveDoTitulo(s);
+  if (k) return k == 'cli' ? nomeDe(s.cli) : k == 'cid' ? cidNome(s.cid) : k == 'pro' ? nomeP(s.pro) : k.toUpperCase() + ' ' + s[k];
+  return s.sit == 'atras' ? 'Atrasado' : s.sit == 'fat' ? 'Faturado' + (s.mes ? ' em ' + mesA(s.mes).toLowerCase() : '') : s.modo == 'resumo' || !s.mes ? 'Carteira inteira' : mesA(s.mes);
+}
+function voltar() {
+  OPS = null;
+  if (S.loja && !S.cmp) {
+    // as telas desta mesma rede saem do caminho: da rede, a seta vai para antes dela
+    while (pilha.length && pilha[pilha.length - 1].cli == S.cli) pilha.pop();
+    vai({ ...S, loja: null, gci: null, ebm: null, modo: 'cliente' }, 1);
+  } else if (pilha.length) vai(pilha.pop(), 1);
+  $('#ultima').innerHTML = conta(S);
+}
+function pinta(anima) {
+  if (!APP.base) return;
+  dadosDe();
+  const a = S.cmp ? [] : filtra(S), t = soma(a), hoje = ord(ATUAL), rede = !!S.cli && !S.loja && ehRede(S.cli), pedido = S.gci || S.ebm;
+  let o = '';
+  const por = grupos(filtra({ ...S, sit: 'cart', cmp: null, mes: null, gci: null, ebm: null }, 1), 'm').sort((x, y) => ord(x.k) - ord(y.k)), at = por.filter(x => ord(x.k) < hoje).reduce((s, x) => s + x.p, 0);
+  const futuros = por.filter(x => ord(x.k) >= hoje), dobra = new Set(futuros.map(x => mes(x.k)).filter((n, i, l) => l.indexOf(n) != i));
+  o += '<div class="fixo"><div class="meses" role="group" aria-label="Meses">' + (at ? `<button type="button" class="atr" data-m="atras" aria-pressed="${S.sit == 'atras'}"><small>Atrasado</small><b class="num">${fmt(at)}</b></button>` : '') + futuros.map(x => `<button type="button" data-m="${x.k || 'sem'}" aria-pressed="${S.sit == 'cart' && (S.cmp ? S.cmp.includes(x.k) : S.mes == x.k)}"><small>${mes(x.k)}${dobra.has(mes(x.k)) ? '/' + x.k.slice(5) : ''}</small><b class="num">${fmt(x.p)}</b></button>`).join('') + '</div>';
+
+  const g = grupos(a, 'g'), cod = S.cli && !rede ? S.loja || codDe(S.cli) : '';
+  const chT = chaveDoTitulo(S), tt = tituloDe(S);
+  const sub = S.cmp ? '' : cod ? (lugar(cod) ? h(lugar(cod)) + ' · ' : '') + cp(cod, 'cód.') : rede ? deLojas(S.cli, lojasVista(a)) : '';
+  const pi = chT != 'pro' && S.pro ? [['pro', nomeP(S.pro)]] : [];
+  if (S.sit == 'fat' && chT) pi.push(['sit', 'Faturado' + (S.mes ? ' em ' + mesA(S.mes).toLowerCase() : '')]);
+  const qtd = S.cli || pedido ? pl(pedidos(a), 'pedido', 'pedidos') : pl(g.length, 'cliente', 'clientes');
+  // numa loja de rede a seta leva às lojas; no resto, à tela anterior
+  const aRede = S.loja && !S.cmp, ate = aRede ? 'Voltar para as lojas de ' + nomeDe(S.cli) : pilha.length ? 'Voltar para ' + tituloDe(pilha[pilha.length - 1]) : '';
+  const vis = rede ? [['cliente', 'Lojas'], ['itens', 'Itens'], ['produto', '<span>Por </span>produto']] : [['cliente', S.cli ? 'Itens' : 'Por cliente'], ['produto', 'Por produto']];
+  const modo = S.modo == 'produto' || rede && S.modo == 'itens' ? S.modo : 'cliente';
+  o += `<div class="barra ${sub ? 'dupla' : ''}">` + (ate ? `<button type="button" class="volta" data-volta aria-label="${h(ate)}" title="${h(ate)}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>` : '') +
+    `<div class="tit"><h1 class="${tt.length > 19 ? 'longo' : ''}" title="${h(tt)}">${h(tt)}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>` + (chT ? `<button type="button" class="tira" data-tira="${chT}" aria-label="Tirar ${h(tt)}" title="Tirar filtro">✕</button>` : '') +
+    (S.cmp ? '' : `<div class="gr ${S.sit == 'atras' ? 'a' : ''}"><span><b class="num">${fmt(t)}</b> ${t == 1 ? 'par' : 'pares'}</span><small>${qtd}</small></div>`) +
+    pi.map(([k, v]) => `<button type="button" class="filtro" data-tira="${k}" aria-label="Tirar ${h(v)}">${h(v)} ✕</button>`).join('') +
+    (S.cli && !S.cmp && !pedido ? botaoPdfs(S, a) : '') +
+    (S.cmp || pedido ? '' : `<div class="vis" role="group" aria-label="Agrupar">${vis.map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${modo == v}">${n}</button>`).join('')}</div>`) + '</div></div>';
+
+  const mais = n => n > lim ? `<button type="button" class="mais">Mostrar mais ${fmt(n - lim)}</button>` : '';
+  if (S.cmp) {
+    const [x, y] = S.cmp, A = filtra({ ...S, mes: x, sit: 'cart' }), B = filtra({ ...S, mes: y, sit: 'cart' }), ch = S.cli ? 'pro' : 'g', mA = new Map(grupos(A, ch).map(g => [g.k, g.p])), mB = new Map(grupos(B, ch).map(g => [g.k, g.p]));
+    const l = [...new Set([...mA.keys(), ...mB.keys()])].map(k => [k, mA.get(k) || 0, mB.get(k) || 0]).sort((p, q) => q[1] + q[2] - p[1] - p[2]);
+    const sb = z => S.cli ? pl(pedidos(z), 'pedido', 'pedidos') : pl(new Set(z.map(r => r.g)).size, 'cliente', 'clientes');
+    o += `<div class="dois">${[[x, A], [y, B]].map(([m, z]) => `<div><span>${mesA(m)}</span><b class="num">${fmt(soma(z))}</b><span>pares · ${sb(z)}</span></div>`).join('')}</div>` + (l.length ? `<div class="li"><div class="cmp cab"><span>${S.cli ? 'Produto' : 'Cliente'}</span><b>${mes(x)}</b><b>${mes(y)}</b></div>` + l.slice(0, lim).map(([k, p, q]) => `<div class="cmp"><span><span class="nome">${h(S.cli ? k : nomeDe(k))}</span>${S.cli ? '' : `<span class="det">${h(ehRede(k) ? `${lojasDe(k).length} lojas` : lugarCod(codDe(k)))}</span>`}</span><b class="num">${fmt(p)}</b><b class="num">${fmt(q)}</b></div>`).join('') + '</div>' + mais(l.length) : '<div class="vazio">Nada nesses dois meses.</div>');
+  } else {
+    if (S.modo == 'resumo' && por.length) { const M = Math.max(...por.map(x => x.p)); o += '<div class="graf">' + por.map(x => `<button type="button" class="${ord(x.k) < hoje ? 'a' : ''}" data-m="${x.k || 'sem'}" aria-label="${mesA(x.k)}: ${pl(x.p, 'par', 'pares')}"><b class="num">${fmt(x.p)}</b><i style="height:${Math.max(2, x.p / M * 72)}%"></i><small>${x.k ? mes(x.k).slice(0, 3) : 's/d'}</small></button>`).join('') + '</div>'; }
+    const rep = S.cli ? blocoRep(S) : '', repLi = rep ? `<div class="li solto">${rep}</div>` : '';
+    if (!t) o += (LIN.length ? `<div class="vazio">${rep ? 'Nada na carteira com esse recorte.' : 'Nada aqui com esse recorte.'}</div>` : '<div class="vazio"><b>Carteira vazia</b>Não há encomenda nem faturado aqui na base de hoje.</div>') + repLi;
+    else if (pedido) o += '<div class="li">' + a.map(r => linha(r, false, true)).join('') + '</div>';
+    else if (rede && modo == 'cliente') o += `<div class="li">${listaLojas(S, a)}</div>` + repLi;
+    else if (S.cli && modo != 'produto') {
+      const z = [...a].sort((x, y) => (S.sit == 'fat' ? ord(y.m) - ord(x.m) : ord(x.m) - ord(y.m)) || y.p - x.p);
+      o += '<div class="li">' + z.slice(0, lim).map(r => linha(r, false, rede)).join('') + '</div>' + mais(z.length) + repLi;
+    } else {
+      const k = modo == 'produto' ? 'pro' : 'cli', G = k == 'cli' ? g : grupos(a, 'pro');
+      o += G.slice(0, lim).map(x => {
+        const ab = abertos.has(x.k), rd = k == 'cli' && ehRede(x.k), s = { ...S, cli: x.k }, z = ab && !rd ? [...x.l].sort((p, r) => ord(p.m) - ord(r.m) || r.p - p.p) : [];
+        const n2 = k == 'pro' ? pl(new Set(x.l.map(r => r.cor)).size, 'cor', 'cores') + (S.cli ? (rede ? ' · ' + deLojas(S.cli, lojasVista(x.l)) : '') : ' · ' + pl(new Set(x.l.map(r => r.g)).size, 'cliente', 'clientes')) : rd ? deLojas(x.k, lojasVista(x.l)) : lugarCod(codDe(x.k));
+        const tag = k == 'cli' && S.sit != 'fat' && repDe(s).length ? TAGREP : '';
+        const topo = k == 'cli' ? `<div class="todos">${rd ? `<button type="button" class="pdf" data-cli="${h(x.k)}" data-modo="itens">Itens de todas as lojas</button>` : ''}${botaoPdfs(s, x.l)}</div>`.replace('<div class="todos"></div>', '') : '';
+        return `<div class="li ${ab ? 'ab' : ''}"><button type="button" data-g="${h(x.k)}" data-k="${k}" aria-expanded="${ab}"><div><div class="nome">${h(k == 'cli' ? nomeDe(x.k) : x.k)}${tag}</div><div class="det">${ab && k == 'cli' && !rd ? (lugar(codDe(x.k)) ? h(lugar(codDe(x.k))) + ' · ' : '') + `<span class="cp" data-cp="${h(codDe(x.k))}" title="Copiar">cód. ${h(codDe(x.k))}</span>` : h(n2)}</div></div><div class="pr num">${fmt(x.p)} <small>${x.p == 1 ? 'par' : 'pares'}</small></div>${SETA}</button>` +
+          (ab ? '<div class="enc">' + topo + (rd ? listaLojas(s, x.l) : z.slice(0, 12).map(r => linha(r, k == 'pro' && (!S.cli || rede), k == 'pro' && (!S.cli || rede))).join('') + (z.length > 12 ? `<div class="lin" style="display:block"><button type="button" class="pdf" data-${k}="${h(x.k)}">Ver os ${fmt(z.length)} itens</button></div>` : '')) + '</div>' + (k == 'cli' ? blocoRep(s) : '') : '') + '</div>';
+      }).join('') + mais(G.length) + (S.cli ? repLi : '');
+    }
+  }
+  o += rodape();
+  const d = $('#dentro'); d.innerHTML = o;
+  if (anima) { d.classList.remove('troca-cena'); void d.offsetWidth; d.classList.add('troca-cena'); $('#palco').scrollTop = 0; }
+  // no computador os meses moram na faixa do topo, que estava vazia
+  $('#topo-meses').replaceChildren(...(mq.matches ? [] : d.querySelectorAll('.meses')));
+  const c = $('.meses'), sel = c && c.querySelector('[aria-pressed=true]');
+  if (sel) { const x = sel.offsetLeft - c.offsetLeft; c.scrollLeft = x + sel.offsetWidth > c.clientWidth - 20 ? x - 60 : 0; }
+  mostraOpcoes();
+  marcaLimpar();
+}
+/* de quando são os números; passou de 2 dias, fica laranja */
+function dadosDe() {
+  const e = $('#dados'), q = new Date(APP.base.gerado || APP.base.publicadoEm || NaN);
+  if (isNaN(q)) { e.textContent = ''; return; }
+  const z = n => String(n).padStart(2, '0');
+  e.innerHTML = `<span>Dados de </span>${z(q.getDate())}/${z(q.getMonth() + 1)}, ${z(q.getHours())}h${z(q.getMinutes())}`;
+  e.classList.toggle('velha', Date.now() - q > 2 * 864e5);
+}
+function rodape() {
+  const t = (SEM_REDE ? 'Sem conexão com o servidor: estes são os últimos dados deste aparelho. ' : '') + (REP.erro ? 'Não consegui buscar os repasses.' : '');
+  return t ? `<p class="pe ${SEM_REDE ? 'velha' : ''}">${t}</p>` : '';
+}
+function mantemRolagem(f) { const y = $('#palco').scrollTop; f(); $('#palco').scrollTop = y; }
+
+/* ============================================================
+   CONVERSA
+   ============================================================ */
+function diz(c, t) {
+  const F = $('#fala'), u = F.lastElementChild;
+  if (c == 'ato' && u && u.classList.contains('ato')) { u.innerHTML = t; return u; }
+  const e = document.createElement('div'); e.className = 'm ' + c; e.innerHTML = t; F.append(e);
+  while (F.children.length > 120) F.firstElementChild.remove();
+  F.scrollTop = 1e6; marcaLimpar();
+  if (c == 'nx') $('#ultima').innerHTML = t;
+  return e;
+}
+/* mostra a resposta: muda a tela só se houver o que mostrar */
+function mostra(r, antes = '') {
+  // botões de uma pergunta antiga não podem mais mexer na tela
+  document.querySelectorAll('#fala .ops').forEach(x => x.remove());
+  OPS = r.op && r.op.length ? r.op : null; RESTO = r.resto || {};
+  if (r.s) vai(r.s); else mostraOpcoes();
+  const b = diz('nx', antes + r.fala);
+  if (OPS) { const x = document.createElement('div'); x.className = 'ops'; x.innerHTML = botoesOp(OPS); b.append(x); $('#fala').scrollTop = 1e6; }
+}
+function escolhe(b) {
+  const p = { ...RESTO }, t = b.dataset.t, n = b.dataset.op;
+  delete p.limpa; delete p.nada;
+  if (t == 'cli' || t == 'loja' || t == 'cid') { delete p.cli; delete p.loja; delete p.cid; }
+  p[t] = n; if (t == 'loja') p.cli = GDECOD.get(n);
+  diz('eu', h(t == 'loja' ? lugarCod(n) : rotulo({ t, n })[0])); mostra(aplicar(p, VAZIO));
+}
+let ocup = 0, espera = 0;
+const PEDE_LIMPAR = /^(limpar?( tudo)?|comecar de novo)$/;
+function manda(t) {
+  t = t.trim().slice(0, 200);
+  if (PEDE_LIMPAR.test(no(t))) return limpar();
+  if (!t || ocup) return;
+  diz('eu', h(t)); $('#campo').value = '';
+  if (!APP.base) { diz('nx', 'A carteira ainda não carregou. Tente de novo em alguns segundos.'); return; }
+  ocup = 1; $('#ultima').textContent = 'Procurando…';
+  const p = diz('nx pensa', '<i></i><i></i><i></i>');
+  espera = setTimeout(() => { p.remove(); ocup = 0; atende(t); marcaLimpar(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 320);
+}
+function atende(t) {
+  if (!ehDificil(t)) {
+    const c = pedidoDeCarteira(t);
+    if (c && EU.papel !== 'admin') {
+      if (c.nome !== EU.nome) return mostra({ fala: 'Você vê só a sua carteira.' });
+      t = c.resto || 'carteira inteira';
+    } else if (c && c.naoAchei) return mostra({ fala: `Não achei o vendedor <b>${h(c.naoAchei)}</b>. Os nomes são: ${vendedores().map(v => h(gente(v))).join(', ')}.` });
+    else if (c) {
+      trocaCarteira(c.nome);
+      const dito = c.nome ? `Abri a carteira de <b>${h(gente(c.nome))}</b>. ` : 'Abri a carteira de <b>todos</b>. ';
+      return mostra(no(c.resto).split(' ').some(w => w && !LIGA.has(w) && !/^(abre|abra|abrir|mostra|mostrar|ver|quero|me)$/.test(w)) ? responde(c.resto) : { fala: conta(S) }, dito);
+    }
+  }
+  mostra(responde(t));
+}
+/* tocar na tela também conta para a conversa: o Nexo sabe o que está à vista */
+function toque(n, t) { OPS = null; vai(n); diz('ato', t); $('#ultima').innerHTML = conta(S); }
+
+const telaInicial = () => ({ ...VAZIO, mes: LIN.some(r => r.sit == 'cart' && r.m == ATUAL) ? ATUAL : null });
+function inicio() { S = telaInicial(); pilha = []; abertos.clear(); foco = null; RESTO = {}; OPS = null; lim = 30; }
+/* volta a tela para como ela abre: sem filtro, sem conversa, sem lembrança.
+   O vendedor, o tema e a conversa aberta ou recolhida ficam. */
+function limpar() {
+  clearTimeout(espera); ocup = 0;
+  $('#campo').value = ''; $('#fala').innerHTML = '';
+  if (!APP.base || !abriu) return marcaLimpar();
+  inicio(); pinta(1); saudacao(); marcaLimpar();
+  if (document.activeElement == document.body || document.activeElement == $('#limpar')) $('#palco').focus({ preventScroll: true });
+}
+/* sem nada para limpar, o botão fica apagado */
+function marcaLimpar() {
+  const i = telaInicial(), F = $('#fala').children;
+  $('#limpar').disabled = !abriu || !(ocup || pilha.length || abertos.size || OPS || lim != 30 || $('#campo').value || F.length > 1 || Object.keys(i).some(k => (S[k] || null) != (i[k] || null)));
+}
+function trocaCarteira(nome) {
+  if (EU.papel !== 'admin') return;
+  DONO = nome; try { localStorage.setItem(CHAVE_DONO, nome || 'TODOS'); } catch (_) {}
+  $('#vend').value = nome; montar(); inicio(); pinta(1);
+}
+function saudacao() {
+  const de = EU.papel !== 'admin' ? 'a sua carteira' : DONO ? `a carteira de <b>${h(gente(DONO))}</b>` : 'suas carteiras';
+  const t = `Oi, ${h(gente(EU.nome))}. ` + (LIN.length ? `O que você quer saber sobre ${de}?` : 'Não há nada nesta carteira na base de hoje.');
+  diz('nx', t);
+}
+
+/* os pedidos de uma lista que dá para desenhar aqui: loja por loja, e em cada
+   loja do mais próximo ao mais distante */
+function pedidosDe(l) {
+  const v = new Map(), ordem = new Map(grupos(l, 'cod').map((x, i) => [x.k, i]));
+  for (const r of [...l].sort((a, b) => ordem.get(a.cod) - ordem.get(b.cod) || ord(a.m) - ord(b.m) || String(a.gci).localeCompare(String(b.gci)))) if (r.gci && !v.has(String(r.gci))) v.set(String(r.gci), pedTemDetalhe(r.gci));
+  const com = [...v].filter(x => x[1]).map(x => x[0]);
+  return { com, sem: v.size - com.length };
+}
+function botaoPdfs(s, l) {
+  const n = pedidosDe(l).com.length;
+  return n > 1 ? `<button type="button" class="pdf pdfs" data-pdfs="${h(s.cli)}" data-loja="${h(s.loja || '')}" aria-label="Baixar um PDF com todos os pedidos">${FOLHA}PDF dos pedidos</button>` : '';
+}
+/* "NOME - Cidade - código" para uma loja; "NOME - rede" para todas */
+function nomeArquivo(id, loja) {
+  const cod = loja || (ehRede(id) ? '' : codDe(id)), x = CID.get(cod);
+  return nomeDe(id) + (cod ? (x ? ' - ' + x.nome : '') + ' - ' + cod : ' - rede');
+}
+
+/* ============================================================
+   VER O PEDIDO NA TELA
+   ------------------------------------------------------------
+   Mesma fonte do PDF: indicePedidos(). Mostra todos os itens do
+   pedido, não só o da linha tocada.
+   ============================================================ */
+const dinheiro = n => (Number(n) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const prazoDe = c => pedCondSistema(c).replace(/^Z\d+ - /, '').replace(/^PRAZO (.+) D$/, '$1 dias').replace('A VISTA', 'à vista');
+/* o que ainda falta faturar. Item que a base não conhece fica de fora: não dá para saber o que houve com ele */
+const faltaFaturar = P => [...P.itens.values()].reduce((t, it) => t + (it.saldo || 0), 0);
+function htmlPedido(gci) {
+  const P = indicePedidos().get(gci), r = LIN.find(x => String(x.gci) == gci), its = [...P.itens.values()];
+  const ebm = [...(extraDaGrade().ebms.get(gci) || [])].join(' e '), pares = its.reduce((s, i) => s + i.pares, 0), falta = faltaFaturar(P);
+  const cab = [ebm ? ['EBM', ebm] : ['GCI', gci], ['Previsão', String(P.cab['Prev.fat.'] ?? '').trim()], ['Prazo', prazoDe(P.cab)]].filter(x => x[1]);
+  const p = n => pl(n, 'par', 'pares');
+  return `<header><div><h2 id="ped-t">${h(r.cli)}</h2><p>${h(lugarCod(r.cod))}</p></div><button type="button" class="fecha" data-fecha aria-label="Fechar" title="Fechar">✕</button></header>
+<div class="corpo" tabindex="-1"><dl>${cab.map(([a, b]) => `<div><dt>${a}</dt><dd>${h(b)}</dd></div>`).join('')}</dl>` + its.map(it => {
+    const tams = Object.keys(it.tam).sort((a, b) => ordTam(a) - ordTam(b));
+    return `<section class="pi">${foto({ ref: it.artigo, cor: it.cor })}<div class="nome">${h(it.desc || it.artigo)}</div><div class="det">${h(it.cor)}${it.saldo == null ? ' · Fora da carteira' : ''}</div><div class="pt"><b class="num">${p(it.pares)}</b>${it.total ? `<span class="num">${dinheiro(it.total)}</span>` : ''}</div>` +
+      (tams.length ? `<div class="tams" tabindex="0" role="group" aria-label="Pares por tamanho">${tams.map(t => `<span><small>${h(t)}</small><b class="num">${fmt(it.tam[t])}</b></span>`).join('')}</div>` : '') + '</section>';
+  }).join('') + `</div><footer><div class="tot"><span>${falta == pares ? p(pares) : `Pedido: ${p(pares)}`}</span>${falta == pares ? '' : `<span>Falta faturar: ${p(falta)}</span>`}<b class="num">${dinheiro(its.reduce((s, i) => s + i.total, 0))}</b></div><p class="avp" role="status"></p><button type="button" class="pdf cheio" data-pdf="${h(gci)}">${FOLHA}Baixar PDF</button></footer>`;
+}
+let pedAberto = null, voltando = 0;
+function verPedido(gci, botao) {
+  if (!pedTemDetalhe(gci) || pedAberto) return;
+  if (voltando) return setTimeout(() => verPedido(gci, botao), 60);   // o histórico ainda está voltando do último
+  const d = $('#ped');
+  d.innerHTML = htmlPedido(gci);
+  pedAberto = { gci, botao, n: [...document.querySelectorAll('#dentro [data-ver]')].indexOf(botao) };
+  history.pushState({ pedido: 1 }, '');
+  d.showModal(); d.querySelector('.corpo').scrollTop = 0; d.querySelector('.fecha').focus();
+}
+const fecharPedido = () => { const d = $('#ped'); if (d.open) d.close(); };
+/* todo jeito de fechar passa por aqui */
+$('#ped').addEventListener('close', () => {
+  const a = pedAberto; pedAberto = null; $('#ped').innerHTML = '';
+  if (!a) return;
+  if (history.state && history.state.pedido) { voltando = 1; history.back(); }
+  // a lista pode ter sido redesenhada com a janela aberta
+  const b = a.botao.isConnected ? a.botao : document.querySelectorAll('#dentro [data-ver]')[a.n];
+  if (b) b.focus({ preventScroll: true });
+});
+window.addEventListener('popstate', () => { if (voltando) voltando = 0; else fecharPedido(); });
+$('#ped').addEventListener('error', e => { if (e.target.tagName == 'IMG') e.target.parentNode.classList.add('sem'); }, true);
+$('#ped').onclick = e => {
+  if (e.target == e.currentTarget) return fecharPedido();
+  const b = e.target.closest('button'); if (!b) return;
+  if ('fecha' in b.dataset) fecharPedido(); else if (b.dataset.pdf) pedirPdf(b.dataset.pdf);
+};
+
+/* ============================================================
+   PDF DO PEDIDO
+   ============================================================ */
+let pdfEmCurso = '';
+/* todos os pedidos do cliente que estão à vista, um por página, num arquivo só */
+async function pedirPdfs(cli, loja) {
+  if (pdfEmCurso) return aviso('Já tem um PDF sendo gerado. Aguarde.');
+  const { com, sem } = pedidosDe(filtra({ ...S, cli, loja: loja || null }));
+  if (!com.length) return;
+  pdfEmCurso = 'todos';
+  aviso('Gerando o PDF dos pedidos…', 1);
+  try {
+    const quando = S.sit == 'atras' ? ' atrasados' : (S.sit == 'fat' ? ' faturados' : '') + (S.mes ? ' ' + mesA(S.mes).toLowerCase() : '');
+    let ultimo = 0;
+    const arq = await pdfCopiaPedido(com, `${nomeArquivo(cli, loja)} - ${com.length} pedidos${quando}`, t => {
+      if (performance.now() - ultimo < 120) return;
+      ultimo = performance.now(); aviso(t, 1);
+      return new Promise(ok => setTimeout(ok));
+    });
+    baixarArquivo(arq.blob, arq.nome);
+    aviso(`PDF pronto, com ${fmt(com.length)} pedidos.` + (sem ? ` ${sem == 1 ? '1 pedido ficou' : fmt(sem) + ' pedidos ficaram'} de fora: não ${sem == 1 ? 'está' : 'estão'} na grade.` : ' Está nos seus downloads.'), 0, sem ? 6000 : 2800);
+  } catch (e) {
+    console.warn('O PDF dos pedidos falhou.', e);
+    aviso('Não consegui gerar o PDF. Confira a internet e tente de novo.');
+  }
+  pdfEmCurso = '';
+}
+async function pedirPdf(gci) {
+  if (pdfEmCurso) return aviso('Já tem um PDF sendo gerado. Aguarde.');
+  const r = LIN.find(x => String(x.gci) == gci);
+  if (!r) return;
+  pdfEmCurso = gci;
+  if (pedTemDetalhe(gci)) {
+    aviso('Gerando o PDF do pedido…', 1);
+    try {
+      const arq = await pdfCopiaPedido([gci], `${nomeArquivo(r.g, r.cod)} - GCI ${gci}`);
+      baixarArquivo(arq.blob, arq.nome);
+      pdfEmCurso = ''; return aviso('PDF pronto. Está nos seus downloads.');
+    } catch (e) {
+      console.warn('A cópia pela Detalhada falhou.', e);
+      if (!temExtensao()) { pdfEmCurso = ''; return aviso('Não consegui gerar o PDF. Confira a internet e tente de novo.'); }
+    }
+  }
+  if (!temExtensao()) { pdfEmCurso = ''; return aviso('Este pedido só sai pelo EBM, no computador com a extensão.'); }
+  aviso('Buscando o PDF no EBM…', 1);
+  window.dispatchEvent(new CustomEvent('cms-ebm-pdf', { detail: { gcis: [gci], status: r.sit == 'cart' ? 'A' : 'F', nomeArquivo: `${nomeArquivo(r.g, r.cod)} - GCI ${gci}` } }));
+}
+window.addEventListener('cms-ebm-resposta', ev => {
+  const d = ev.detail || {};
+  if (!pdfEmCurso) return;
+  if (d.tipo == 'progresso') aviso(d.texto || 'Buscando o PDF no EBM…', 1);
+  else if (d.tipo == 'fim') { pdfEmCurso = ''; aviso(d.texto || 'PDF pronto.'); }
+  else if (d.tipo == 'erro') { pdfEmCurso = ''; aviso(d.codigo == 'precisa-login' || d.codigo == 'login-recusado' ? 'Falta entrar no EBM. Entre por lá e peça o PDF de novo.' : d.texto || 'O EBM não gerou o PDF.', 0, 5000); }
+});
+let tv; function aviso(t, fica, ms = 2800) {
+  // com o pedido aberto, o aviso sai dentro da janela
+  const j = $('#ped .avp'), a = j || $('#aviso');
+  a.textContent = t; a.classList.add('on'); clearTimeout(tv);
+  if (!fica) tv = setTimeout(() => { a.classList.remove('on'); if (j) j.textContent = ''; }, ms);
+}
+
+/* ============================================================
+   DADOS — mesmas fontes e a mesma ordem da Detalhada
+   ============================================================ */
+let SEM_REDE = false;
+function instalarBase(base) {
+  APP.base = base; APP.dic = base.dic; APP.L = base.l; GRUPOS = new Map();
+  _cacheMes.clear(); _ondeEsta = null; _pedBase = null; _pedIdx = null; _repPrepCli = null;
+  ATUAL = diaParaMes(hojeEmDias());
+  APP.idx = { ref: base.dic.ref.map(([r, d]) => normalizar(r + ' ' + d)), cor: base.dic.cor.map(normalizar) };
+  if (REP.carregado) repIndexar();
+}
+function instalarGrade(g, fam) { APP.grades[fam] = g || null; _pedIdx = null; _extra = null; }
+async function carregarBase() {
+  const atual = APP.base?.gerado || '';
+  // O worker às vezes devolve 503 ao montar a base inteira: uma segunda tentativa costuma trazer
+  for (let i = 1; i <= 2; i++) {
+    try {
+      const r = await baseDoWorker(atual);
+      SEM_REDE = false;
+      if (r === 'igual') return 'igual';
+      if (r) { instalarBase(r); cacheSalvar(r); return 'nova'; }
+      break;
+    } catch (e) {
+      console.warn(`worker falhou na tentativa ${i}`, e); SEM_REDE = true;
+      if (i === 1) await new Promise(ok => setTimeout(ok, 1500));
+    }
+  }
+  try {
+    const r = await fetch(ARQUIVO_BASE, { cache: 'no-store' });
+    if (r.ok) {
+      const base = await r.json();
+      if (base && base.v === VERSAO_BASE && Array.isArray(base.l)) {
+        // a cópia do repositório é reserva: só entra se for mais nova que a do aparelho
+        if (base.gerado !== atual && (!atual || new Date(base.gerado) > new Date(atual))) { instalarBase(base); cacheSalvar(base); return 'nova'; }
+        return 'igual';
+      }
+    }
+  } catch (e) { console.warn('Falha ao buscar a base publicada', e); }
+  return 'falhou';
+}
+async function repCarregar() {
+  try {
+    const r = await fetch(WORKER_URL, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    REP.itens = repAchatar(await r.json()); REP.erro = '';
+  } catch (e) { REP.itens = []; REP.erro = String((e && e.message) || e); }
+  REP.carregado = true; _repPrepCli = null;
+  repIndexar();
+}
+/* As marcações (transferir, repassar, cancelar) tiram a encomenda da lista,
+   como na Detalhada. Aqui só se lê: nada é gravado, nem no aparelho. */
+async function lerAcoes() {
+  let local = {}, fila = [];
+  try { local = JSON.parse(localStorage.getItem('detalhada.acoes') || '{}') || {}; fila = JSON.parse(localStorage.getItem('detalhada.acoesPendentes') || '[]') || []; } catch (_) {}
+  const arruma = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? { acao: v, repasse: null } : v]));
+  local = arruma(local);
+  try {
+    const d = await chamarWorker('getAcoesCarteira'), rem = (d && d.acoes) || {};
+    if (Object.keys(rem).length) {
+      const n = {};
+      for (const [k, v] of Object.entries(rem)) if ((v && v.repasse && v.repasse.app === 'detalhada') || k.split('|').length === 4) n[k] = v;
+      for (const k of fila) if (local[k]) n[k] = local[k];
+      local = n;
+    }
+  } catch (e) { console.warn('não consegui ler as ações:', e); }
+  APP.acoes = local; _ondeEsta = null;
+}
+/* chegou coisa nova por trás: refaz a conta sem tirar a pessoa de onde está */
+function refaz() {
+  if (!APP.base) return;
+  montar();
+  if (S.cli && !VIVOS.has(S.cli) || S.loja && !NUM.cod.has(S.loja) || S.cid && !CIDS.has(S.cid)) inicio();
+  pintaVendedores(); mantemRolagem(() => pinta());
+}
+function pintaVendedores() {
+  const adm = EU.papel === 'admin';
+  $('.vend').hidden = !adm; $('#quem').textContent = adm ? '' : gente(EU.nome);
+  if (!adm) return;
+  if (DONO && !vendedores().includes(DONO)) DONO = '';
+  $('#vend').innerHTML = '<option value="">Todos</option>' + vendedores().map(v => `<option value="${h(v)}">${h(gente(v))}</option>`).join('');
+  $('#vend').value = DONO;
+}
+function carregando() { $('#dentro').innerHTML = '<p class="so-leitor" role="status">Carregando a carteira</p><div class="esq b"></div>' + '<div class="esq"></div>'.repeat(6); }
+function semBase() {
+  $('#topo-meses').replaceChildren();
+  $('#dentro').innerHTML = `<div class="vazio"><b>${navigator.onLine === false ? 'Você está sem internet' : 'Não consegui buscar a carteira'}</b>${navigator.onLine === false ? 'Assim que a conexão voltar, toque no botão abaixo.' : 'O servidor não respondeu. Tente de novo em instantes.'}<br><button type="button" class="pil" data-tentar>Tentar de novo</button></div>`;
+  $('#ultima').textContent = 'A carteira não carregou.';
+}
+let abriu = false, ultimaVez = 0;
+function abre() { if (abriu) return refaz(); abriu = true; pintaVendedores(); montar(); inicio(); pinta(); saudacao(); }
+async function buscar() {
+  ultimaVez = Date.now();
+  if (!APP.base) carregando();
+  const r = await carregarBase();
+  if (r === 'nova') abre(); else if (!APP.base) return semBase(); else if (abriu) mantemRolagem(() => pinta());
+  // o que complementa a carteira chega depois, sem segurar a lista
+  const cid = carregarCidades().then(n => { if (n) refaz(); });
+  await Promise.all([repCarregar(), lerAcoes()]);
+  refaz();
+  const g = await Promise.all(NOMES_FAM.map(carregarGrade));
+  if (g.includes('nova')) refaz();
+  await cid;
+}
+async function comecar() {
+  EU = prepostoDoPortal(SESSAO);
+  if (!EU) { location.replace('index.html'); return; }
+  const v = localStorage.getItem(CHAVE_DONO); DONO = v && v !== 'TODOS' ? v : '';
+  carregando();
+  const [cache, cids, ...gr] = await Promise.all([cacheLer('base'), cacheLer('cidadesClientes'), ...NOMES_FAM.map(f => cacheLer(FAMILIAS[f].cache))]);
+  gr.forEach((g, i) => { if (g && linhasDe(g)) instalarGrade(g, NOMES_FAM[i]); });
+  if (cids) CIDB = cids;
+  if (cache && cache.v === VERSAO_BASE) { instalarBase(cache); abre(); }
+  await buscar();
+}
+
+/* ============================================================
+   EVENTOS
+   ============================================================ */
+const mq = matchMedia('(max-width:899px)');
+mq.onchange = () => { $('#chat').classList.remove('aberto'); if (APP.base && abriu) { mantemRolagem(() => pinta()); mostraOpcoes(); } };
+$('#f').onsubmit = e => { e.preventDefault(); manda($('#campo').value); };
+$('#campo').oninput = marcaLimpar;
+$('#limpar').onclick = limpar;
+$('#chat').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.op) escolhe(b);
+});
+$('.resumofala').onclick = () => { if ($('#app').classList.contains('sem-conversa')) return recolhe(false); const a = $('#chat').classList.toggle('aberto'); $('.resumofala').setAttribute('aria-expanded', a); $('#fala').scrollTop = 1e6; };
+/* recolher a conversa: a escolha fica guardada no aparelho */
+function recolhe(sim, guarda = true) {
+  $('#app').classList.toggle('sem-conversa', sim);
+  const b = $('#recolhe'), t = sim ? 'Abrir a conversa' : 'Recolher a conversa';
+  b.setAttribute('aria-expanded', !sim); b.setAttribute('aria-label', t); b.title = t;
+  if (sim) { $('#chat').classList.remove('aberto'); $('.resumofala').setAttribute('aria-expanded', false); }
+  else $('#fala').scrollTop = 1e6;
+  if (guarda) try { localStorage.setItem('detalhada.nova.conversa', sim ? 'recolhida' : 'aberta'); } catch (_) {}
+}
+$('#recolhe').onclick = () => recolhe(!$('#app').classList.contains('sem-conversa'));
+$('.quem').onclick = () => { if ($('#app').classList.contains('sem-conversa')) recolhe(false); };
+try { if (localStorage.getItem('detalhada.nova.conversa') === 'recolhida') recolhe(true, false); } catch (_) {}
+$('#vend').onchange = e => { trocaCarteira(e.target.value); diz('ato', `Você abriu a carteira de ${h(e.target.value ? gente(e.target.value) : 'todos')}`); $('#ultima').innerHTML = conta(S); };
+$('#dentro').addEventListener('error', e => { if (e.target.tagName == 'IMG') e.target.parentNode.classList.add('sem'); }, true);
+$('#topo-meses').onclick = $('#dentro').onclick = e => {
+  const b = e.target.closest('[data-cp], button'); if (!b) return;
+  const d = b.dataset, modo = S.modo == 'resumo' ? 'cliente' : S.modo;
+  if ('tentar' in d) buscar();
+  else if (d.cp) copiar(d.cp);
+  else if (d.m == 'atras') toque({ ...S, sit: 'atras', mes: null, cmp: null, gci: null, ebm: null, modo }, 'Você abriu os atrasados');
+  else if (d.m) { const m = d.m == 'sem' ? '' : d.m; toque({ ...S, sit: 'cart', mes: m, cmp: null, gci: null, ebm: null, modo }, 'Você abriu ' + mesA(m).toLowerCase()); }
+  else if ('volta' in d) voltar();
+  else if (d.ver) verPedido(d.ver, b);
+  else if (d.tira) { const n = { ...S }; n[d.tira] = d.tira == 'sit' ? 'cart' : null; if (d.tira == 'sit') n.mes = null; if (d.tira == 'cli') { n.loja = null; if (n.modo == 'itens') n.modo = 'cliente'; } toque(n, 'Você tirou o filtro'); }
+  else if (d.v) { S = { ...S, modo: d.v }; abertos.clear(); foco = null; lim = 30; pinta(); const x = $(`.vis [data-v=${d.v}]`); if (x) x.focus({ preventScroll: true }); }
+  else if (d.pdfs) pedirPdfs(d.pdfs, d.loja);
+  else if (d.pdf) pedirPdf(d.pdf);
+  else if (d.cli || d.pro) toque({ ...S, cli: d.cli || S.cli, loja: d.cli ? d.loja || null : S.loja, pro: d.pro || S.pro, modo: d.modo || (d.pro && S.cli && !S.loja && ehRede(S.cli) ? 'itens' : 'cliente') }, 'Você abriu ' + (d.cli ? h(nomeDe(d.cli)) + (d.loja ? ' · ' + h(lugarCod(d.loja)) : '') : h(d.pro)));
+  else if (d.g) {
+    const ab = !abertos.has(d.g);
+    ab ? abertos.add(d.g) : abertos.delete(d.g);
+    foco = ab ? { [d.k]: d.g } : null;
+    if (ab) { diz('ato', 'Você abriu ' + h(d.k == 'cli' ? nomeDe(d.g) : d.g)); $('#ultima').innerHTML = conta({ ...S, ...foco, modo: 'cliente' }); }
+    mantemRolagem(() => pinta());
+    const x = [...document.querySelectorAll('#dentro [data-g]')].find(y => y.dataset.g == d.g); if (x) x.focus({ preventScroll: true });
+  } else if (b.className == 'mais') { lim += 40; mantemRolagem(() => pinta()); }
+};
+async function copiar(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (_) {
+    const x = document.createElement('textarea'); x.value = t; x.style.cssText = 'position:fixed;opacity:0'; document.body.append(x); x.select();
+    const ok = document.execCommand('copy'); x.remove();
+    if (!ok) return aviso('Não consegui copiar.');
+  }
+  aviso('Copiado: ' + t, 0, 1800);
+}
+$('#tema').onclick = () => {
+  const claro = document.documentElement.classList.toggle('claro');
+  try { localStorage.setItem('detalhada.tema', claro ? 'light' : 'dark'); } catch (_) {}
+  pintaTema();
+};
+function pintaTema() { const c = document.documentElement.classList.contains('claro'); $('#tema').setAttribute('aria-label', c ? 'Usar tema escuro' : 'Usar tema claro'); $('#tema').title = c ? 'Tema escuro' : 'Tema claro'; $('meta[name=theme-color]').content = c ? '#E4E9F6' : '#080D1A'; }
+// voltou à tela depois de um tempo: confere se a base mudou
+document.addEventListener('visibilitychange', () => { if (!document.hidden && abriu && Date.now() - ultimaVez > 6e5) buscar(); });
+window.addEventListener('online', () => { if (SEM_REDE || !APP.base) buscar(); });
+$('#portal').href = URL_PORTAL;
+pintaTema();
+if (PODE_ENTRAR) comecar();
+</script>
+</body>
+</html>
